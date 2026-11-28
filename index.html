@@ -863,7 +863,7 @@
   .bc-head { background: var(--navy, #0A2F7E); color: #fff; padding: 10px 14px 10px 8px; display: flex; align-items: center; gap: 10px; }
   .bc-char { width: 64px; height: 64px; flex-shrink: 0; object-fit: contain; margin-bottom: -10px; align-self: flex-end; }   /* 41 캐릭터 상반신 */
   .bc-htxt { flex: 1; min-width: 0; } .bc-date .nw { white-space: nowrap; }
-  .bc-sym { width: 48px; height: 48px; flex-shrink: 0; object-fit: contain; border-radius: 50%; background: #fff; padding: 2px; }   /* 소방학교 심벌 */
+  .bc-sym { width: 48px; height: 48px; flex-shrink: 0; object-fit: contain; }   /* 소방학교 심벌(흰 원 없이 그대로) */
   .bc-date { font-size: 18px; font-weight: 800; letter-spacing: -.3px; line-height: 1.3; word-break: keep-all; }
   .bc-room { font-size: 15px; opacity: .9; margin-top: 3px; font-weight: 600; }
   .bc-room .manual { background: var(--gold); color: #1a1a1a; border-radius: 999px; padding: 1px 8px; font-size: 12.5px; margin-left: 6px; font-weight: 800; }
@@ -3163,7 +3163,7 @@
       // [41 캐릭터 상반신] [제목 · 톡방] [소방학교 심벌]. 그림은 briefImgs() 로 미리 읽어 둔다
       const CH = 170, SY = 104, tx = P + CH - 24, tw = W - P - SY - 20 - tx;
       if (!measure && BRIEF_IMG.char) g.drawImage(BRIEF_IMG.char, P - 24, H - CH - 4, CH, CH);
-      if (!measure && BRIEF_IMG.sym) { g.fillStyle = '#fff'; g.beginPath(); g.arc(W - P - SY / 2, H / 2, SY / 2, 0, Math.PI * 2); g.fill(); g.drawImage(BRIEF_IMG.sym, W - P - SY + 5, H / 2 - SY / 2 + 5, SY - 10, SY - 10); }
+      if (!measure && BRIEF_IMG.sym) { const sw = BRIEF_IMG.sym.naturalWidth || 1, sh = BRIEF_IMG.sym.naturalHeight || 1, sc = SY / Math.max(sw, sh); g.drawImage(BRIEF_IMG.sym, W - P - sw * sc, H / 2 - sh * sc / 2, sw * sc, sh * sc); }   // 흰 원 없이 그대로
       { let px = 44; font(800, px); while (px > 34 && g.measureText(b.title).width > tw) { px -= 2; font(800, px); }
         if (g.measureText(b.title).width <= tw) txt(b.title, tx, 108, 800, px, '#fff');
         else { let q = 42; const wid = () => Math.max(g.measureText(b.titleA).width, g.measureText(b.titleB).width); font(800, q); while (q > 22 && wid() > tw) { q -= 2; font(800, q); } txt(b.titleA, tx, 80, 800, q, '#fff'); txt(b.titleB, tx, 80 + q + 8, 800, q, '#fff'); }   // 폭이 모자라면 날짜를 둘째 줄로
