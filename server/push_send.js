@@ -12,8 +12,10 @@ function payload(room, text) {
   const nm = head.match(/·\s*([^·]+?)\s*(·|$)/); const roomName = nm ? nm[1].trim() : room;
   const todayN = (L.find(l => /^오늘 일정 \d+건/.test(l)) || '').match(/\d+/); const newsN = L.filter(l => /^ \d\. /.test(l)).length;
   const items = L.filter(l => /^ \S+ /.test(l) && !/^ \d\. /.test(l) && !/^ … 외/.test(l)).slice(0, 2).map(l => l.trim().replace(/ · .*$/, ''));
-  const body = [`오늘 일정 ${todayN ? todayN[0] : 0}건${newsN ? ` · 소방 뉴스 ${newsN}건` : ''}`, ...items].join('\n');
-  return { title: `아침 브리핑 · ${date} · ${roomName}`, body: body.slice(0, 300), tag: `sail41-brief-${IN.day}`, url: `./#chat=${encodeURIComponent(room)}` };
+  const body = [`${roomName} · 오늘 일정 ${todayN ? todayN[0] : 0}건${newsN ? ` · 소방 뉴스 ${newsN}건` : ''}`, ...items].join('\n');
+  const dm = (IN.day || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); const dw = (head.match(/\((.)\)/) || [])[1] || '';
+  const title = dm ? `SAIL AI 아침 브리핑 (${+dm[1]}. ${+dm[2]}. ${+dm[3]}. ${dw})` : `SAIL AI 아침 브리핑 ${date}`;
+  return { title, body: body.slice(0, 300), tag: `sail41-brief-${IN.day}`, url: `./#chat=${encodeURIComponent(room)}` };
 }
 (async () => {
   const out = { sent: [], gone: [], failed: [], preview: {} };

@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root {
     /* 인천소방학교 아이덴티티: 남색(IFA 바탕) · 금색(독수리) · 녹색(테두리). 밝은 카드 UI 는 유지 */
@@ -78,7 +78,8 @@
   html { -webkit-text-size-adjust: 100%; touch-action: pan-x pan-y; }  /* 두 손가락 확대·두 번 탭 확대 끄기(앱처럼). 사진 뷰어 안에서만 확대 허용 */
   body.scroll-lock { position: fixed; left: 0; right: 0; width: 100%; overflow: hidden; }   /* 창(시트·팝오버·뷰어)이 떠 있는 동안 뒤 화면 스크롤 잠금 */
   .sheet, #chatList, .trash-list, .users-list { overscroll-behavior: contain; }
-  body { background: var(--bg); color: var(--text); font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; font-size: 15px; line-height: 1.5; min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  body { background: var(--bg); color: var(--text); font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; font-size: 15px; line-height: 1.5; min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; letter-spacing: -.005em; }   /* test0(47 플랫폼)과 같은 조판 */
   a { color: inherit; text-decoration: none; }
   button { font: inherit; color: inherit; cursor: pointer; }
   .ic { width: 16px; height: 16px; flex-shrink: 0; vertical-align: -3px; }
@@ -737,13 +738,16 @@
   .chat-day span { font-size: 11.5px; font-weight: 700; color: var(--text-3); background: var(--card); border: 1px solid var(--line); padding: 2px 10px; border-radius: 999px; }
   .chat-msg { display: flex; flex-direction: column; align-items: flex-start; max-width: 84%; }
   .chat-msg.mine { align-self: flex-end; align-items: flex-end; }
-  .chat-name { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--text-2); margin: 6px 0 3px 2px; }
+  .chat-name { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: var(--text-2); margin: 8px 0 4px 2px; letter-spacing: -.01em; }
+  .chat-msg.bot .chat-name { color: var(--gold-text, #8A6A00); font-weight: 800; letter-spacing: .02em; font-size: 13.5px; }
+  .chat-name .avatar.bot-av { width: 40px; height: 40px; border-radius: 11px; background: #fff; border: 2px solid var(--line); box-shadow: 0 2px 6px rgba(10,30,80,.12); overflow: hidden; display: inline-flex; flex-shrink: 0; margin: 0; }
+  .chat-name .bot-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .chat-name .avatar { width: 22px; height: 22px; font-size: 11px; margin: 0; }
   .chat-msg.bot .chat-bubble { border-left: 4px solid var(--gold); background: var(--gold-soft); font-variant-numeric: tabular-nums; }
-  .chat-msg.bot .chat-name .avatar { background: var(--gold); color: #1a1a1a; }
+  .chat-msg.bot .chat-name .avatar:not(.bot-av) { background: var(--gold); color: #1a1a1a; }
   .chat-row { display: flex; align-items: flex-end; gap: 6px; }
   .chat-msg.mine .chat-row { flex-direction: row-reverse; }
-  .chat-bubble { background: var(--card); border: 1px solid var(--line); border-radius: 16px 16px 16px 4px; padding: 9px 13px; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; box-shadow: var(--shadow); }
+  .chat-bubble { background: var(--card); border: 1px solid var(--line); border-radius: 16px 16px 16px 4px; padding: 10px 14px; font-size: 15px; line-height: 1.7; letter-spacing: -.01em; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; box-shadow: var(--shadow); }
   .chat-msg.mine .chat-bubble { background: var(--primary); color: #fff; border-color: var(--primary); border-radius: 16px 16px 4px 16px; }
   .chat-bubble a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
   .chat-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 11px; color: var(--text-3); white-space: nowrap; padding-bottom: 2px; }
@@ -856,8 +860,11 @@
   .chat-msg.bot.brief { max-width: 100%; width: 100%; }
   .chat-msg.bot.brief .chat-body { width: 100%; align-items: stretch; }
   .brief-card { width: 100%; background: var(--card); border: 1.5px solid var(--gold); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); cursor: pointer; font-variant-numeric: tabular-nums; }
-  .bc-head { background: var(--navy, #0A2F7E); color: #fff; padding: 14px 16px 12px; }
-  .bc-date { font-size: 24px; font-weight: 900; letter-spacing: -.3px; line-height: 1.2; }
+  .bc-head { background: var(--navy, #0A2F7E); color: #fff; padding: 10px 14px 10px 8px; display: flex; align-items: center; gap: 10px; }
+  .bc-char { width: 64px; height: 64px; flex-shrink: 0; object-fit: contain; margin-bottom: -10px; align-self: flex-end; }   /* 41 캐릭터 상반신 */
+  .bc-htxt { flex: 1; min-width: 0; } .bc-date .nw { white-space: nowrap; }
+  .bc-sym { width: 48px; height: 48px; flex-shrink: 0; object-fit: contain; border-radius: 50%; background: #fff; padding: 2px; }   /* 소방학교 심벌 */
+  .bc-date { font-size: 18px; font-weight: 800; letter-spacing: -.3px; line-height: 1.3; word-break: keep-all; }
   .bc-room { font-size: 15px; opacity: .9; margin-top: 3px; font-weight: 600; }
   .bc-room .manual { background: var(--gold); color: #1a1a1a; border-radius: 999px; padding: 1px 8px; font-size: 12.5px; margin-left: 6px; font-weight: 800; }
   .bc-body { padding: 12px 14px 10px; }
@@ -893,7 +900,7 @@
   .bv-top { display: flex; justify-content: flex-end; padding: calc(4px + env(safe-area-inset-top)) 6px 0; }
   .bv-body { flex: 1; overflow: auto; padding: 0 12px 12px; -webkit-overflow-scrolling: touch; }
   .bv-body .brief-card { cursor: default; border-radius: 22px; }
-  .bv-body .bc-date { font-size: 32px; } .bv-body .bc-room { font-size: 18px; } .bv-body .bc-label { font-size: 21px; } .bv-body .bc-n { font-size: 40px; }
+  .bv-body .bc-date { font-size: 24px; } .bv-body .bc-room { font-size: 17px; } .bv-body .bc-char { width: 88px; height: 88px; } .bv-body .bc-sym { width: 64px; height: 64px; } .bv-body .bc-label { font-size: 21px; } .bv-body .bc-n { font-size: 40px; }
   .bv-body .bc-list li { grid-template-columns: 76px 1fr; padding: 12px 14px; } .bv-body .bc-list li .t { font-size: 21px; } .bv-body .bc-list li .ttl { font-size: 22px; } .bv-body .bc-list li .sub { font-size: 17px; }
   .bv-body .bc-list.tasks li { grid-template-columns: 1fr; }
   .bv-body .bc-row { font-size: 19px; } .bv-body .bc-row b { font-size: 24px; } .bv-body .bc-stats b { font-size: 34px; } .bv-body .bc-stats span { font-size: 15px; }
@@ -1829,7 +1836,7 @@
         for (const r of rooms) { const mid = `brief-${r.id}-${d.replace(/-/g, '')}` + (force ? '-m' + Date.now() : ''); const cur = getItems('chat', r.id); if (!force && cur.some(m => m.id === mid)) continue;
           const board = (boards.find(b => b.name === r.name) || {}).id || 'main';
           const txt = briefingText(getItems('schedule', board), getItems('tasks', board), r.name, d, !!force);
-          setItems('chat', r.id, [...cur, { id: mid, text: txt, name: '브리핑', dev: 'bot', bot: true, created: new Date().toISOString() }].slice(-300)); cnt++; }
+          setItems('chat', r.id, [...cur, { id: mid, text: txt, name: 'SAIL AI', dev: 'bot', bot: true, created: new Date().toISOString() }].slice(-300)); cnt++; }
         return cnt;
       },
       chatJoin: async (room, code) => { const r = (lsGet('ictc.chat.rooms') || []).find(x => x.id === room); if (!r) throw new ApiError('CHAT_ROOM_NOT_FOUND'); if (r.code !== code) throw new ApiError('CHAT_CODE_INVALID'); return r.name; },
@@ -2649,11 +2656,11 @@
     try {
       await loadKakao(); if (!Kakao.isInitialized()) Kakao.init(CFG.kakaoJsKey);
       if (b.news.length) { try { await loadQrLib(); b.news.forEach(nw => { try { nw.qr = qrCanvas(nw.url, 124); } catch (e) { nw.qr = null; } }); } catch (e) {} }
-      const canvas = briefCanvas(b); const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      await briefImgs(); const canvas = briefCanvas(b); const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
       const file = new File([blob], `SAIL41-brief-${new Date().getFullYear()}${String(b.month).padStart(2, '0')}${String(b.day).padStart(2, '0')}.png`, { type: 'image/png' });
       const up = await api.itemUpload('briefing', file);   // 카카오 메시지의 이미지는 주소(URL)여야 해서 저장소에 올린다
       const appUrl = location.origin + location.pathname;
-      Kakao.Share.sendDefault({ objectType: 'feed', content: { title: `${b.month}월 ${b.day}일 아침 브리핑 · ${b.room}`, description: `오늘 일정 ${b.todayN}건${b.news.length ? ` · 소방 뉴스 ${b.news.length}개` : ''}`, imageUrl: up.url, imageWidth: canvas.width, imageHeight: canvas.height, link: { mobileWebUrl: appUrl, webUrl: appUrl } }, buttons: [{ title: 'SAIL:41 열기', link: { mobileWebUrl: appUrl, webUrl: appUrl } }] });
+      Kakao.Share.sendDefault({ objectType: 'feed', content: { title: `${b.title} · ${b.room}`, description: `오늘 일정 ${b.todayN}건${b.news.length ? ` · 소방 뉴스 ${b.news.length}개` : ''}`, imageUrl: up.url, imageWidth: canvas.width, imageHeight: canvas.height, link: { mobileWebUrl: appUrl, webUrl: appUrl } }, buttons: [{ title: 'SAIL:41 열기', link: { mobileWebUrl: appUrl, webUrl: appUrl } }] });
     } catch (e) { toast((e.message || '카카오톡 공유 실패') + ' · 폰 공유 창으로 보냅니다', 3500); await briefImage('share'); }
   }
   async function openTrash() {
@@ -2999,7 +3006,7 @@
       list.innerHTML = CHAT.rooms.map(r => { const joined = !!chatCode(r.id); const n = joined ? chatUnread(r.id) : 0; const last = joined ? chatMsgs(r.id).slice(-1)[0] : null;
         return `<div class="room-row ${joined ? 'joined' : ''}"><button type="button" class="room-main" onclick="enterRoom('${esc(r.id)}')">
           <span class="room-name">${esc(r.name)}${n ? `<span class="room-unread">${n > 99 ? '99+' : n}</span>` : ''}</span>
-          <span class="room-last">${joined ? (last ? `${esc(last.name || '')}: ${esc(chatPreviewText(last).slice(0, 40))}` : '아직 글이 없어요') : '입장 전'}</span></button>
+          <span class="room-last">${joined ? (last ? `${esc(last.bot ? BOT_NAME : last.name || '')}: ${esc(chatPreviewText(last).slice(0, 40))}` : '아직 글이 없어요') : '입장 전'}</span></button>
           ${admin && CHAT.manage ? `<button type="button" class="room-admin" title="입장코드 변경" aria-label="${esc(r.name)} 입장코드 변경" onclick="chatSetCode('${esc(r.id)}')">${I.key || '코드'}</button>` : ''}
           <button type="button" class="room-ico" aria-label="${esc(r.name)} 톡방 열기" onclick="enterRoom('${esc(r.id)}')">${chatIco()}</button></div>`; }).join('')
         + (admin && CHAT.manage ? `<button type="button" class="room-add" onclick="chatRoomAdd()">+ 톡방 추가</button>` : '');
@@ -3021,8 +3028,8 @@
       const mine = chatIsMine(m); const key = (mine ? 'me' : (m.name || '')) + '|' + (m.created || '').slice(0, 16);
       const d = new Date(m.created); const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       const showName = !mine && key !== lastKey; lastKey = key;
-      const brief = m.bot && !m.deleted ? parseBrief(m.text) : null;
-      html += `<div class="chat-msg ${mine ? 'mine' : ''} ${m.bot ? 'bot' : ''} ${brief ? 'brief' : ''}" data-id="${esc(m.id)}">${showName ? `<div class="chat-name"><span class="avatar">${esc(initial(m.name || '?'))}</span>${esc(m.name || '이름 없음')}</div>` : ''}
+      const brief = m.bot && !m.deleted ? parseBrief(m.text, m.created) : null;
+      html += `<div class="chat-msg ${mine ? 'mine' : ''} ${m.bot ? 'bot' : ''} ${brief ? 'brief' : ''}" data-id="${esc(m.id)}">${showName ? `<div class="chat-name">${m.bot ? `<span class="avatar bot-av"><img src="${BOT_AV}" alt="" width="40" height="40" decoding="async"></span>${BOT_NAME}` : `<span class="avatar">${esc(initial(m.name || '?'))}</span>${esc(m.name || '이름 없음')}`}</div>` : ''}
         <div class="chat-row"><div class="chat-body">${m.deleted ? `<div class="chat-bubble deleted">(삭제된 메시지)</div>` : `${chatQuoteHtml(m)}${brief ? briefCardHtml(brief, m.id) : m.text ? `<div class="chat-bubble">${linkify(m.text)}</div>` : ''}${chatFilesHtml(m.files, m.id)}`}</div><div class="chat-meta"><span>${time}</span>${!m.deleted && (mine || admin) ? `<button type="button" class="chat-del" onclick="chatDelete('${esc(m.id)}')" aria-label="삭제">삭제</button>` : ''}</div></div></div>`;
     });
     list.innerHTML = html; list.dataset.room = room;
@@ -3108,9 +3115,11 @@
     return { main, thumb, w, h };
   }
   /* ── 브리핑 카드: 글(text)을 읽어 큰 글씨 카드로, 크게 보기 + 이미지 저장·공유 ── */
-  function parseBrief(text) {
+  function parseBrief(text, created) {
     const L = String(text || '').split('\n'); const h = (L[0] || '').replace(/^📋\s*/, '').match(/^(\d+)월 (\d+)일\((.)\) 아침 브리핑 · (.+?)( · 수동 게시)?$/); if (!h) return null;
     const b = { month: +h[1], day: +h[2], dow: h[3], room: h[4], manual: !!h[5], todayN: 0, today: [], more: 0, news: [] };
+    { const cd = created ? new Date(created) : new Date(); let y = isNaN(cd) ? new Date().getFullYear() : cd.getFullYear(); if (!isNaN(cd) && cd.getMonth() === 0 && b.month === 12) y--; b.year = y; }   // 글 첫 줄에는 연도가 없어 올린 시각에서(1월에 올린 12월 브리핑은 전년도)
+    b.titleA = 'SAIL AI 아침 브리핑'; b.titleB = `(${b.year}. ${b.month}. ${b.day}. ${b.dow})`; b.title = `${b.titleA} ${b.titleB}`;
     let sec = '';
     for (const line of L.slice(1)) { let m;
       if ((m = line.match(/^오늘 일정 (\d+)건/))) { sec = 'today'; b.todayN = +m[1]; }
@@ -3124,7 +3133,7 @@
   }
   function briefCardHtml(b, mid) {
     return `<div class="brief-card" ${mid ? `onclick="openBriefView('${esc(mid)}')"` : ''}>
-      <div class="bc-head"><div class="bc-date">${b.month}월 ${b.day}일 ${esc(b.dow)}요일</div><div class="bc-room">아침 브리핑 · ${esc(b.room)}${b.manual ? '<span class="manual">수동 게시</span>' : ''}</div></div>
+      <div class="bc-head"><img class="bc-char" src="assets/char41/char41-3d-profile.webp" alt="" width="64" height="64" decoding="async"><div class="bc-htxt"><div class="bc-date">${esc(b.titleA)} <span class="nw">${esc(b.titleB)}</span></div><div class="bc-room">${esc(b.room)}${b.manual ? '<span class="manual">수동 게시</span>' : ''}</div></div><img class="bc-sym" src="assets/ifa.png" alt="인천소방학교" width="48" height="48" decoding="async"></div>
       <div class="bc-body">
         <div class="bc-sec"><span class="bc-label">오늘 일정</span><span class="bc-n">${b.todayN}<small>건</small></span></div>
         ${b.today.length ? `<ul class="bc-list">${b.today.map(e => `<li class="${e.major ? 'major' : ''}"><b class="t">${esc(e.time)}</b><div><span class="ttl">${e.major ? '★ ' : ''}${esc(e.title)}${e.dayIdx ? `<span class="dayidx">${esc(e.dayIdx)}</span>` : ''}</span>${e.sub ? `<span class="sub">${esc(e.sub)}</span>` : ''}</div></li>`).join('')}</ul>${b.more ? `<div class="bc-more">… 외 ${b.more}건</div>` : ''}` : '<div class="bc-none">오늘 일정 없음</div>'}
@@ -3133,12 +3142,17 @@
       </div></div>`;
   }
   const BV = { b: null };
-  function openBriefView(mid, msg) { const m = msg || chatMsgs(CHAT.room).find(x => x.id === mid); const b = m && parseBrief(m.text); if (!b) return; BV.b = b; document.getElementById('bvBody').innerHTML = briefCardHtml(b, null); document.getElementById('briefView').classList.add('open'); document.getElementById('bvBody').scrollTop = 0; pushNav({ overlay: 'briefView' }); }
+  function openBriefView(mid, msg) { const m = msg || chatMsgs(CHAT.room).find(x => x.id === mid); const b = m && parseBrief(m.text, m.created); if (!b) return; BV.b = b; document.getElementById('bvBody').innerHTML = briefCardHtml(b, null); document.getElementById('briefView').classList.add('open'); document.getElementById('bvBody').scrollTop = 0; pushNav({ overlay: 'briefView' }); }
   function closeBriefView(viaHistory) { const v = document.getElementById('briefView'); if (!v.classList.contains('open')) return; v.classList.remove('open'); if (!viaHistory && history.state && history.state.overlay === 'briefView') history.back(); }
   // 이미지: 앱이 캔버스에 직접 그린다(1080px 폭, 내용 길이만큼 세로). 서버 없이 폰에서 만든다
+  const BRIEF_IMG = {};
+  function briefImgs() {   // 이미지 머리에 넣을 캐릭터·심벌을 한 번만 읽는다(실패해도 글자만으로 그림)
+    const one = (k, src) => BRIEF_IMG[k] ? Promise.resolve() : new Promise(res => { const im = new Image(); im.onload = () => { BRIEF_IMG[k] = im; res(); }; im.onerror = () => res(); im.src = src; });
+    return Promise.all([one('char', 'assets/char41/char41-3d-profile.png'), one('sym', 'assets/ifa.png')]);
+  }
   function briefCanvas(b) {
     let W = 1080; const P = 56; const c = document.createElement('canvas'); const g = c.getContext('2d');
-    const F = '"Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'; const font = (w, px) => { g.font = `${w} ${px}px ${F}`; };
+    const F = '"Pretendard Variable", "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'; const font = (w, px) => { g.font = `${w} ${px}px ${F}`; };
     const wrap = (txt, px, w, maxLines) => { font(800, px); const out = []; let cur = ''; for (const ch of String(txt)) { const t = cur + ch; if (g.measureText(t).width > w && cur) { out.push(cur); cur = ch; } else cur = t; } if (cur) out.push(cur); if (maxLines && out.length > maxLines) { out.length = maxLines; out[maxLines - 1] = out[maxLines - 1].slice(0, -1) + '…'; } return out; };
     // 1차: 높이 계산 (같은 그리기 함수를 측정 모드로)
     const draw = (measure) => {
@@ -3146,7 +3160,15 @@
       const box = (x, yy, w, h, col, r) => { if (measure) return; g.fillStyle = col; g.beginPath(); g.roundRect(x, yy, w, h, r); g.fill(); };
       // 머리
       const H = 230; if (!measure) { g.fillStyle = '#0A2F7E'; g.fillRect(0, 0, W, H); }
-      txt(`${b.month}월 ${b.day}일 ${b.dow}요일`, P, 118, 900, 76, '#fff'); { const sub = `아침 브리핑 · ${b.room}${b.manual ? ' · 수동 게시' : ''}`; let px = 36; font(600, px); while (px > 22 && g.measureText(sub).width > W - P * 2) { px -= 2; font(600, px); } txt(sub, P, 178, 600, px, 'rgba(255,255,255,.9)'); }   // 긴 과 이름은 글자를 줄여 한 줄에
+      // [41 캐릭터 상반신] [제목 · 톡방] [소방학교 심벌]. 그림은 briefImgs() 로 미리 읽어 둔다
+      const CH = 170, SY = 104, tx = P + CH - 24, tw = W - P - SY - 20 - tx;
+      if (!measure && BRIEF_IMG.char) g.drawImage(BRIEF_IMG.char, P - 24, H - CH - 4, CH, CH);
+      if (!measure && BRIEF_IMG.sym) { g.fillStyle = '#fff'; g.beginPath(); g.arc(W - P - SY / 2, H / 2, SY / 2, 0, Math.PI * 2); g.fill(); g.drawImage(BRIEF_IMG.sym, W - P - SY + 5, H / 2 - SY / 2 + 5, SY - 10, SY - 10); }
+      { let px = 44; font(800, px); while (px > 34 && g.measureText(b.title).width > tw) { px -= 2; font(800, px); }
+        if (g.measureText(b.title).width <= tw) txt(b.title, tx, 108, 800, px, '#fff');
+        else { let q = 42; const wid = () => Math.max(g.measureText(b.titleA).width, g.measureText(b.titleB).width); font(800, q); while (q > 22 && wid() > tw) { q -= 2; font(800, q); } txt(b.titleA, tx, 80, 800, q, '#fff'); txt(b.titleB, tx, 80 + q + 8, 800, q, '#fff'); }   // 폭이 모자라면 날짜를 둘째 줄로
+      }
+      { const sub = `${b.room}${b.manual ? ' · 수동 게시' : ''}`; let px = 32; font(600, px); while (px > 20 && g.measureText(sub).width > tw) { px -= 2; font(600, px); } txt(sub, tx, 196, 600, px, 'rgba(255,255,255,.9)'); }   // 긴 과 이름은 글자를 줄여 한 줄에
       y = H + 48;
       // 오늘 일정
       txt('오늘 일정', P, y + 10, 800, 40, '#4B5563'); txt(`${b.todayN}`, W - P - 60, y + 14, 900, 68, '#123A8C', 'right'); txt('건', W - P, y + 14, 700, 34, '#6B7280', 'right'); y += 48;
@@ -3178,7 +3200,7 @@
   function qrCanvas(url, size) { const q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); const cell = (size - 16) / n; g.fillStyle = '#000'; for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) g.fillRect(8 + col * cell, 8 + r * cell, Math.ceil(cell), Math.ceil(cell)); return c; }
   async function briefImage(mode) {
     const b = BV.b; if (!b) return; let blob; try {
-      if (b.news.length) { try { await loadQrLib(); b.news.forEach(nw => { try { nw.qr = qrCanvas(nw.url, 124); } catch (e) { nw.qr = null; } }); } catch (e) {} } if (document.fonts && document.fonts.load) await document.fonts.load('900 76px Pretendard').catch(() => {}); blob = await new Promise(r => briefCanvas(b).toBlob(r, 'image/png')); } catch (e) { toast('이미지를 만들지 못했어요'); return; }
+      if (b.news.length) { try { await loadQrLib(); b.news.forEach(nw => { try { nw.qr = qrCanvas(nw.url, 124); } catch (e) { nw.qr = null; } }); } catch (e) {} } if (document.fonts && document.fonts.load) await document.fonts.load('900 76px Pretendard').catch(() => {}); await briefImgs(); blob = await new Promise(r => briefCanvas(b).toBlob(r, 'image/png')); } catch (e) { toast('이미지를 만들지 못했어요'); return; }
     const name = `SAIL41-brief-${new Date().getFullYear()}${String(b.month).padStart(2, '0')}${String(b.day).padStart(2, '0')}.png`;   // 공유 대상 앱이 한글 파일명을 거부하는 경우가 있어 영문으로
     const file = new File([blob], name, { type: 'image/png' });
     if (mode === 'share' && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -3409,6 +3431,7 @@
       : f.parts && f.parts.length ? (PARTS[`${mid}:${i}`] = f, `<button type="button" class="chat-file" data-pk="${esc(mid)}:${i}" onclick="downloadParts('${esc(mid)}:${i}')" data-fi="${i}" title="조각으로 올라간 파일 · 누르면 합쳐서 내려받아요">${I.file}<span class="fn">${esc(f.name || '파일')}</span><span class="fs">${fmtSize(f.size)} · ${f.parts.length}조각</span></button>`)
       : `<a class="chat-file" href="${esc(dlUrl(f))}" target="_blank" rel="noopener" download="${esc(f.name || '')}" data-fi="${i}">${I.file}<span class="fn">${esc(f.name || '파일')}</span><span class="fs">${fmtSize(f.size)}</span></a>`).join('')}</div>`;
   }
+  const BOT_NAME = 'SAIL AI', BOT_AV = 'assets/char41/char41-3d-avatar.webp';   // 아침 브리핑 글쓴이(옛 글의 '브리핑' 이름도 이렇게 보인다)
   const chatPreviewText = m => m.deleted ? '(삭제된 메시지)' : m.text ? m.text : (m.files || []).some(isImgFile) ? '📷 사진' : (m.files || []).length ? '📎 파일' : '';
 
   /* ── '+' 시트(최근 사진): 카메라 · 갤러리 · 파일. 고른 사진은 번호와 함께 위 줄, 전송으로 보냄. 사진을 누르면 편집 ── */

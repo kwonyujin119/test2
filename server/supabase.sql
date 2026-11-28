@@ -1,5 +1,5 @@
 -- ============================================================
--- SAIL:41 (지휘역량강화센터 일정·업무 보드) - Supabase 설정 (v6.24: 아침 브리핑 푸시 알림(ictc_push·ictc_kv·GitHub Actions 깨우기) · v6.23: 브리핑에서 취소 일정은 건수 제외·[취소] 표시 · v6.22: 첨부 형식 확대(동영상·소리·zip 변형)·조각 업로드 · v6.21: 뉴스 순위 소방 정책 +80 최우선, 인천 +50, 소방 무관 기사 −50 · v6.20: 브리핑 공유 이미지 경로 · v6.19: 해외 −15 · v6.18: 지역 −8·무피해 −3·해프닝 −10·칼럼 −6 · v6.17: 해프닝 기사 감점 · v6.16: 인천 사건·시 정책만 최우선, 사망 가점 · v6.15: 뉴스 창 24시간·지역/전국 가중 · v6.14: 뉴스 5개·인천 최우선 · v6.13: 뉴스 수집을 DB 안에서(pg_net) · v6.12: 브리핑에 소방 뉴스 3개 · 내일·업무 절 삭제 · v6.11: 브리핑 평일 07:00 · v6.10: 관리자 브리핑 테스트는 매번 새 글 · v6.9: 브리핑 내일 일정은 건수만 · v6.8: 브리핑 목록에서 기한 지난 업무 제외 · v6.7: 브리핑 지금 올리기(관리자) · v6.6: 평일 08:00 아침 브리핑(pg_cron) · v6.5: 일정·업무 사진 첨부 경로 items/ 허용 · v6.4: 입력 크기 제한 · 일정↔연동카드 삭제·복구 일관성 · 41망 삭제 글 휴지통 · v6.3: 첨부 100MB · v6: 부서별 톡방 + 입장코드)
+-- SAIL:41 (지휘역량강화센터 일정·업무 보드) - Supabase 설정 (v6.25: 브리핑 글쓴이 이름 SAIL AI · v6.24: 아침 브리핑 푸시 알림(ictc_push·ictc_kv·GitHub Actions 깨우기) · v6.23: 브리핑에서 취소 일정은 건수 제외·[취소] 표시 · v6.22: 첨부 형식 확대(동영상·소리·zip 변형)·조각 업로드 · v6.21: 뉴스 순위 소방 정책 +80 최우선, 인천 +50, 소방 무관 기사 −50 · v6.20: 브리핑 공유 이미지 경로 · v6.19: 해외 −15 · v6.18: 지역 −8·무피해 −3·해프닝 −10·칼럼 −6 · v6.17: 해프닝 기사 감점 · v6.16: 인천 사건·시 정책만 최우선, 사망 가점 · v6.15: 뉴스 창 24시간·지역/전국 가중 · v6.14: 뉴스 5개·인천 최우선 · v6.13: 뉴스 수집을 DB 안에서(pg_net) · v6.12: 브리핑에 소방 뉴스 3개 · 내일·업무 절 삭제 · v6.11: 브리핑 평일 07:00 · v6.10: 관리자 브리핑 테스트는 매번 새 글 · v6.9: 브리핑 내일 일정은 건수만 · v6.8: 브리핑 목록에서 기한 지난 업무 제외 · v6.7: 브리핑 지금 올리기(관리자) · v6.6: 평일 08:00 아침 브리핑(pg_cron) · v6.5: 일정·업무 사진 첨부 경로 items/ 허용 · v6.4: 입력 크기 제한 · 일정↔연동카드 삭제·복구 일관성 · 41망 삭제 글 휴지통 · v6.3: 첨부 100MB · v6: 부서별 톡방 + 입장코드)
 -- Supabase 대시보드 → SQL Editor → New query 에 전체를 붙여넣고 Run.
 -- 여러 번 실행해도 안전합니다. 기존 데이터와 이미 설정한 PIN은 유지됩니다.
 --
@@ -544,7 +544,7 @@ begin
 end $$;
 
 -- ---------- 아침 브리핑 (v6.6) ----------
--- 평일 07:00(한국 시간) 톡방마다 "오늘 일정 + 소방 뉴스 5개" 글을 '브리핑' 이름으로 올린다.
+-- 평일 07:00(한국 시간) 톡방마다 "오늘 일정 + 소방 뉴스 5개" 글을 'SAIL AI' 이름으로 올린다(v6.25, 이전 '브리핑').
 -- 글 id 는 brief-<톡방>-<날짜> 하나뿐이라 몇 번 불러도 하루 한 번만 올라간다. 톡방 ↔ 대시보드는 이름이 같은 것으로 잇고, 없으면 main.
 create or replace function public.ictc_dt(p text)
 returns date language plpgsql immutable set search_path = public, extensions as $$
@@ -629,7 +629,7 @@ begin
     select id into b from public.ictc_boards where name = r.name limit 1; b := coalesce(b, 'main');
     txt := public.ictc_briefing_text(b, r.name, d, p_manual);
     insert into public.ictc_items (id, kind, board, data, updated_at)
-    values (mid, 'chat', r.id, jsonb_build_object('id', mid, 'text', txt, 'name', '브리핑', 'dev', 'bot', 'bot', true,
+    values (mid, 'chat', r.id, jsonb_build_object('id', mid, 'text', txt, 'name', 'SAIL AI', 'dev', 'bot', 'bot', true,
             'created', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')), now());
     delete from public.ictc_items where kind = 'chat' and board = r.id and id not in (
       select id from public.ictc_items where kind = 'chat' and board = r.id order by updated_at desc limit 300);

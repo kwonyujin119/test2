@@ -7,7 +7,7 @@ self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'SAIL:41 아침 브리핑', {
-    body: d.body || '', icon: 'assets/icon-192.png', badge: 'assets/icon-192.png', tag: d.tag || 'sail41-brief', renotify: false, lang: 'ko',
+    body: d.body || '', icon: 'assets/char41/char41-3d-profile.png', badge: 'assets/icon-192.png', tag: d.tag || 'sail41-brief', renotify: false, lang: 'ko',
     data: { url: d.url || './' } }));
 });
 self.addEventListener('notificationclick', e => {
