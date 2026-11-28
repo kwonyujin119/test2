@@ -35,6 +35,17 @@
 - 조회 PIN(직원 전체, 기기에 저장; 일정·주요업무 추가·수정·삭제까지 가능) / 편집 PIN(관리자: 대시보드·사용자 관리·JSON 가져오기) / 개인업무 = 행정전화번호 뒤 4자리 + 이름(비밀번호 없음, 자동 등록).
 - 오류 코드는 서버가 문자열로 던지고(`VIEW_PIN_INVALID`, `PIN_INVALID`, `USER_PIN_INVALID` …) 프론트 `ERR` 표에서 한국어로 바꾼다. 코드 매칭은 **가장 긴 코드 우선**(부분 문자열 오인 방지).
 
+## 캐릭터: 41 AI(SAIL AI) · 47 AI(SACHIL AI)
+
+사용자가 **"41 AI" · "41 캐릭터" · "SAIL AI"** 라고 하면 모두 같은 것: SAIL:41 의 마스코트이자 41망 아침 브리핑 글쓴이.
+**"47 캐릭터" · "47 AI"** 는 짝 캐릭터로, test0 저장소(kwonyujin119/test0, kwonyujin119.github.io/test0 첫 화면)의 **SACHIL AI**. 파일 이름·화면 라벨은 SACHIL AI, 사용자는 47 이라 부른다.
+
+- **41 생김새(확정 v6)**: 47 과 같은 로봇 머리(광택 흰 둥근 헬멧, 하늘색으로 빛나는 가로 띠 눈, **노란** 귀마개) + **검정 소방학교 교관복**: 스탠드 칼라 지퍼 점퍼, 가슴에 **사선 덮개 주머니** 둘(바깥쪽이 높고 가운데 쪽이 낮음, 좌우 대칭, 지퍼 없음), **금색 날개 휘장**을 착용자 왼쪽 가슴(보는 사람 기준 오른쪽) 주머니 위에 **주머니와 같은 각도**로, 왼팔에 방패형 학교 패치, 검정 카고 바지·부츠, 흰 로봇 손, 오른손에 태블릿. 옷감은 무광 면 혼방 능직(펠트·플러시 아님).
+- **파일** `assets/char41/` (README 있음): `char41-3d-full.webp`·`char41-2d-full.webp`(전신 투명) / `*-profile.webp·png`(머리·가슴 512 투명) / `*-avatar.webp`(128, 41망 아바타). 원본 그림은 저장소에 없다(생성 원본은 세션 임시 폴더에만 있었음) → 고칠 때는 `char41-3d-full.webp` 를 참고 이미지로 쓴다.
+- **쓰는 곳**: 41망 브리핑 글쓴이 `SAIL AI`(화면 `BOT_NAME`·`BOT_AV`, SQL·로컬 서버·미리보기 모두 이름 'SAIL AI'), 브리핑 카드·PNG 머리 `[41 상반신] [SAIL AI 아침 브리핑 (YYYY. M. D. 요일) / 톡방] [소방학교 심벌 assets/ifa.png — 흰 원 없이 그대로]`, 푸시 알림 제목·아이콘.
+- **이미지 생성 규칙(사용자 지정)**: GPT 이미지 API 사용. **먼저 test0 을 클론**(`GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/kwonyujin119/test0 /home/user/kwonyujin119/test0`)하고 `tools/image-prompting/GUIDE.md` 를 읽은 뒤 `tools/gpt-image/server.py --cli` 로 만든다(`OPENAI_API_KEY=proxy-injected`, 키는 프록시가 넣음). 기본 품질 **low**, 사용자가 말할 때만 medium 이상. 캐릭터를 바꿀 때는 기존 그림을 `--ref` 로 넘기고 "Change ONLY … Keep everything else exactly the same" 형식. 배경은 **투명**(`--background transparent`). 실존 기관 로고·글자는 정확히 안 나오므로 필요하면 실제 파일을 합성한다.
+- **과거 실수(반복 금지)**: 작은 참고 사진의 사선 **덮개 주머니를 지퍼 주머니로 오해**했다 → 참고 사진은 반드시 확대해 보고 지시한다. 휘장 "조금 줄이기"를 절반으로 줄인 적 있다 → 비율을 숫자로(예: 80%) 적는다.
+
 ## 절대 규칙
 
 - 비밀값(DB 비밀번호, 접속 문자열, service_role 키)은 코드·문서·채팅에 쓰지 않는다. anon 키만 공개 가능.
