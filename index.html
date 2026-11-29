@@ -1089,6 +1089,12 @@
   .sv-bars .bt i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--sv1); }
   .sv-bars .bv { font-variant-numeric: tabular-nums; color: var(--sv-ink); font-weight: 700; white-space: nowrap; }
   @media (max-width: 639px) { .sv-bars li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; } .sv-bars .bt { grid-column: 1 / -1; grid-row: 2; } }
+  /* 커서 스포트라이트: 마우스가 있는 기기에서 커서를 따라 은은한 빛(⋮ 메뉴에서 끄기). 클릭을 막지 않음 */
+  #spot { position: fixed; left: 0; top: 0; width: 360px; height: 360px; margin: -180px 0 0 -180px; border-radius: 50%; pointer-events: none; z-index: 2147483000;
+    background: radial-gradient(circle, rgba(70,130,255,.16) 0%, rgba(70,130,255,.08) 35%, rgba(70,130,255,0) 70%); opacity: 0; transition: opacity .25s; will-change: transform; display: none; }
+  @media (hover: hover) and (pointer: fine) { body.spot-on #spot { display: block; } body.spot-on #spot.show { opacity: 1; } }
+  @media (prefers-color-scheme: dark) { #spot { background: radial-gradient(circle, rgba(140,180,255,.18) 0%, rgba(140,180,255,.08) 35%, rgba(140,180,255,0) 70%); } }
+  @media print { #spot { display: none !important; } }
 </style>
 </head>
 <body>
@@ -1236,6 +1242,7 @@
   <button id="menuTrash" data-ico="trash" onclick="openTrash()"><span>휴지통</span></button>
   <button id="menuBriefNow" data-ico="note" onclick="briefNow()"><span>브리핑 테스트 (지금 올리기)</span></button>
   <button id="menuWide" data-ico="view" onclick="toggleWide()"><span>넓게 보기</span></button>
+  <button id="menuSpot" data-ico="view" onclick="toggleSpot()"><span>커서 스포트라이트 끄기</span></button>
   <button id="menuA2hs" data-ico="install" onclick="installApp()"><span>앱 설치</span></button>
   <button id="menuReset" data-ico="refresh" onclick="resetToDefault(currentTab())"><span>기본값으로 복원</span></button>
   <hr id="menuAdminHr">
@@ -1481,6 +1488,7 @@
   </div>
 </div>
 <input type="file" id="fileInput" accept="application/json,.json" style="display:none">
+<div id="spot" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite" onclick="toastClick()"></div>
 
 <script src="config.js"></script>
@@ -3870,6 +3878,24 @@
   /* ── 넓게 보기 ── */
   const WIDE_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
   const wideBtn = () => `<button type="button" class="wide-btn" title="넓게 보기 (W)" aria-label="넓게 보기" onclick="toggleWide(true)">${WIDE_ICO}</button>`;
+  /* 커서 스포트라이트: 기본 켜짐(PC 마우스만), 기기별 기억. 위치는 requestAnimationFrame 으로 한 번만 반영 */
+  function toggleSpot(force) {
+    const on = force != null ? force : !document.body.classList.contains('spot-on');
+    document.body.classList.toggle('spot-on', on); lsSet('ictc.spot', on ? 1 : 0);
+    const b = document.querySelector('#menuSpot span'); if (b) b.textContent = on ? '커서 스포트라이트 끄기' : '커서 스포트라이트 켜기';
+    if (force == null) toast(on ? '커서 스포트라이트를 켰어요' : '커서 스포트라이트를 껐어요');
+  }
+  (() => {
+    const el = document.getElementById('spot'); if (!el) return; let x = 0, y = 0, raf = 0;
+    const fine = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const mi = document.getElementById('menuSpot'); if (mi && !fine) mi.style.display = 'none';   // 폰·태블릿에는 메뉴도 숨김
+    toggleSpot(lsGet('ictc.spot') !== 0);
+    document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; x = e.clientX; y = e.clientY; el.classList.add('show');
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; el.style.transform = `translate(${x}px, ${y}px)`; }); }, { passive: true });
+    document.addEventListener('pointerleave', () => el.classList.remove('show'));
+    document.documentElement.addEventListener('mouseleave', () => el.classList.remove('show'));
+    window.addEventListener('blur', () => el.classList.remove('show'));
+  })();
   function toggleWide(force) {
     const on = force != null ? force : !document.body.classList.contains('wide');
     document.body.classList.toggle('wide', on); lsSet('ictc.wide', on ? 1 : 0);
