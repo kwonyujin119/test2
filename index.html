@@ -1094,6 +1094,16 @@
     background: radial-gradient(circle, rgba(255,186,0,.78) 0%, rgba(255,186,0,.5) 18%, rgba(255,170,0,.16) 45%, rgba(255,170,0,0) 68%); opacity: 0; transition: opacity .2s; will-change: transform; display: none; }   /* 작고 집중된 포인트(금색, 41 색) */
   @media (hover: hover) and (pointer: fine) { body.spot-on #spot { display: block; } body.spot-on #spot.show { opacity: 1; } }
   @media (prefers-color-scheme: dark) { #spot { background: radial-gradient(circle, rgba(255,210,60,.7) 0%, rgba(255,200,40,.45) 22%, rgba(255,190,0,.16) 48%, rgba(255,190,0,0) 70%); } }
+  /* 전용 커서(PC 마우스만, '커서 포인트'와 같이 켜고 끔): 평소 남색 화살표, 누를 수 있는 곳은 금색 화살표, 입력 칸은 기본 I자 */
+  @media (hover: hover) and (pointer: fine) {
+    body.spot-on, body.spot-on * { cursor: url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2228%22%20height=%2228%22%20viewBox=%220%200%2028%2028%22%3E%3Cpath%20d=%22M4%202.5v20.2l5.3-5.1%203.8%208.4%203.5-1.5-3.8-8.3h7.4z%22%20fill=%22%230A2F7E%22%20stroke=%22%23FFFFFF%22%20stroke-width=%221.7%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E') 4 3, auto; }
+    body.spot-on a, body.spot-on button, body.spot-on [onclick], body.spot-on [role=button], body.spot-on [role=tab], body.spot-on [role=menuitem], body.spot-on label, body.spot-on select, body.spot-on summary, body.spot-on .chip, body.spot-on [tabindex]:not([tabindex="-1"]) { cursor: url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2228%22%20height=%2228%22%20viewBox=%220%200%2028%2028%22%3E%3Cpath%20d=%22M4%202.5v20.2l5.3-5.1%203.8%208.4%203.5-1.5-3.8-8.3h7.4z%22%20fill=%22%23FFBE00%22%20stroke=%22%230A2F7E%22%20stroke-width=%221.7%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E') 4 3, pointer; }
+    body.spot-on a *, body.spot-on button *, body.spot-on [onclick] * { cursor: url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2228%22%20height=%2228%22%20viewBox=%220%200%2028%2028%22%3E%3Cpath%20d=%22M4%202.5v20.2l5.3-5.1%203.8%208.4%203.5-1.5-3.8-8.3h7.4z%22%20fill=%22%23FFBE00%22%20stroke=%22%230A2F7E%22%20stroke-width=%221.7%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E') 4 3, pointer; }
+    body.spot-on input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), body.spot-on textarea, body.spot-on [contenteditable=true], body.spot-on .chat-bubble { cursor: text; }
+    body.spot-on button:disabled, body.spot-on [aria-disabled=true] { cursor: not-allowed; }
+    body.spot-on .v-stage { cursor: zoom-in; } body.spot-on .viewer.zoomed .v-stage { cursor: grab; } body.spot-on .viewer.zoomed .v-stage:active { cursor: grabbing; }   /* 사진 확대 화면은 원래 커서 */
+    body.spot-on canvas { cursor: crosshair; }   /* 사진 편집(펜·지우개) */
+  }
   @media print { #spot { display: none !important; } }
 </style>
 </head>
@@ -1242,7 +1252,7 @@
   <button id="menuTrash" data-ico="trash" onclick="openTrash()"><span>휴지통</span></button>
   <button id="menuBriefNow" data-ico="note" onclick="briefNow()"><span>브리핑 테스트 (지금 올리기)</span></button>
   <button id="menuWide" data-ico="view" onclick="toggleWide()"><span>넓게 보기</span></button>
-  <button id="menuSpot" data-ico="view" onclick="toggleSpot()"><span>커서 포인트 끄기</span></button>
+  <button id="menuSpot" data-ico="view" onclick="toggleSpot()"><span>전용 커서·포인트 끄기</span></button>
   <button id="menuA2hs" data-ico="install" onclick="installApp()"><span>앱 설치</span></button>
   <button id="menuReset" data-ico="refresh" onclick="resetToDefault(currentTab())"><span>기본값으로 복원</span></button>
   <hr id="menuAdminHr">
@@ -3882,8 +3892,8 @@
   function toggleSpot(force) {
     const on = force != null ? force : !document.body.classList.contains('spot-on');
     document.body.classList.toggle('spot-on', on); lsSet('ictc.spot', on ? 1 : 0);
-    const b = document.querySelector('#menuSpot span'); if (b) b.textContent = on ? '커서 포인트 끄기' : '커서 포인트 켜기';
-    if (force == null) toast(on ? '커서 포인트를 켰어요' : '커서 포인트를 껐어요');
+    const b = document.querySelector('#menuSpot span'); if (b) b.textContent = on ? '전용 커서·포인트 끄기' : '전용 커서·포인트 켜기';
+    if (force == null) toast(on ? '전용 커서와 포인트를 켰어요' : '전용 커서와 포인트를 껐어요');
   }
   (() => {
     const el = document.getElementById('spot'); if (!el) return; let x = 0, y = 0, raf = 0;
