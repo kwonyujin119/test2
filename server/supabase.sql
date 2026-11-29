@@ -907,6 +907,101 @@ begin
   end if;
 end $$;
 
+-- ---------- 공마일(0mile) 기기 간 공유 (v6.26) ----------
+-- 공마일 화면(kwonyujin119.github.io/dash)이 메모 · 폴더 파일 · 갤러리 사진을 폰과 PC 사이에 맞추는 데 쓴다.
+-- 개인업무 사용자(번호 + 비밀번호)만 자기 것에 접근한다. SAIL:41 화면은 이 표를 쓰지 않는다.
+-- ictc_gm_items: 항목(메모 · 묶음 · 파일 정보). 지운 항목은 deleted = true 로 90일 남겨 다른 기기가 지운 것을 알게 한다.
+-- ictc_gm_blobs: 파일 내용(한 개 3MB 까지, 사용자당 합계 200MB 까지).
+create table if not exists public.ictc_gm_items (
+  owner       text not null,
+  id          text not null,
+  kind        text not null,
+  data        jsonb not null default '{}'::jsonb,
+  deleted     boolean not null default false,
+  updated_at  timestamptz not null default now(),
+  primary key (owner, id)
+);
+create index if not exists ictc_gm_items_owner_updated_idx on public.ictc_gm_items (owner, updated_at);
+create table if not exists public.ictc_gm_blobs (
+  owner       text not null,
+  id          text not null,
+  data        bytea not null,
+  size        integer not null,
+  updated_at  timestamptz not null default now(),
+  primary key (owner, id)
+);
+alter table public.ictc_gm_items enable row level security;
+alter table public.ictc_gm_blobs enable row level security;
+revoke all on public.ictc_gm_items from anon, authenticated;
+revoke all on public.ictc_gm_blobs from anon, authenticated;
+
+-- p_since 뒤에 바뀐 항목(지운 것 포함). 처음에는 null 로 전부 받는다
+create or replace function public.ictc_gm_pull(p_id text, p_pin text, p_since timestamptz default null)
+returns table (id text, kind text, data jsonb, deleted boolean, updated_at timestamptz)
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform public.ictc_user_check(p_id, p_pin);
+  return query select i.id, i.kind, i.data, i.deleted, i.updated_at from public.ictc_gm_items i
+    where i.owner = p_id and (p_since is null or i.updated_at > p_since) order by i.updated_at limit 3000;
+end $$;
+
+-- p_items: [{ id, kind, data, deleted }] 를 한꺼번에 저장(같은 id 는 덮어씀). 파일 항목을 지우면 내용도 지운다
+create or replace function public.ictc_gm_push(p_id text, p_pin text, p_items jsonb)
+returns timestamptz language plpgsql security definer set search_path = public, extensions as $$
+declare it jsonb; del boolean;
+begin
+  perform public.ictc_user_check(p_id, p_pin);
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 300 then raise exception 'GM_ITEMS_INVALID'; end if;
+  for it in select value from jsonb_array_elements(p_items) loop
+    if jsonb_typeof(it) <> 'object' or coalesce(it->>'id', '') = '' or length(it->>'id') > 100 or coalesce(it->>'kind', '') !~ '^[a-z]{1,12}$' then raise exception 'GM_ITEMS_INVALID'; end if;
+    if pg_column_size(it) > 65536 then raise exception 'ITEM_TOO_LARGE'; end if;
+    del := coalesce((it->>'deleted')::boolean, false);
+    insert into public.ictc_gm_items (owner, id, kind, data, deleted, updated_at)
+    values (p_id, it->>'id', it->>'kind', case when del then '{}'::jsonb else coalesce(it->'data', '{}'::jsonb) end, del, now())
+    on conflict (owner, id) do update set kind = excluded.kind, data = excluded.data, deleted = excluded.deleted, updated_at = now();
+    if del then delete from public.ictc_gm_blobs b where b.owner = p_id and b.id = it->>'id'; end if;
+  end loop;
+  if (select count(*) from public.ictc_gm_items i where i.owner = p_id and not i.deleted) > 5000 then raise exception 'GM_QUOTA'; end if;
+  delete from public.ictc_gm_items i where i.owner = p_id and i.deleted and i.updated_at < now() - interval '90 days';
+  return now();
+end $$;
+
+-- 파일 내용 올리기 (base64). 한 개 3MB, 사용자 합계 200MB 까지
+create or replace function public.ictc_gm_blob_put(p_id text, p_pin text, p_blob_id text, p_data text)
+returns integer language plpgsql security definer set search_path = public, extensions as $$
+declare raw bytea; total bigint;
+begin
+  perform public.ictc_user_check(p_id, p_pin);
+  if coalesce(p_blob_id, '') = '' or length(p_blob_id) > 100 then raise exception 'ID_REQUIRED'; end if;
+  begin raw := decode(coalesce(p_data, ''), 'base64'); exception when others then raise exception 'GM_DATA_INVALID'; end;
+  if octet_length(raw) = 0 then raise exception 'GM_DATA_INVALID'; end if;
+  if octet_length(raw) > 3145728 then raise exception 'FILE_TOO_LARGE'; end if;
+  select coalesce(sum(b.size), 0) into total from public.ictc_gm_blobs b where b.owner = p_id and b.id <> p_blob_id;
+  if total + octet_length(raw) > 209715200 then raise exception 'GM_QUOTA'; end if;
+  insert into public.ictc_gm_blobs (owner, id, data, size, updated_at) values (p_id, p_blob_id, raw, octet_length(raw), now())
+  on conflict (owner, id) do update set data = excluded.data, size = excluded.size, updated_at = now();
+  return octet_length(raw);
+end $$;
+
+-- 파일 내용 받기 (base64). 없으면 null
+create or replace function public.ictc_gm_blob_get(p_id text, p_pin text, p_blob_id text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform public.ictc_user_check(p_id, p_pin);
+  return (select encode(b.data, 'base64') from public.ictc_gm_blobs b where b.owner = p_id and b.id = p_blob_id);
+end $$;
+
+-- 쓰는 양: { items, files, bytes }
+create or replace function public.ictc_gm_usage(p_id text, p_pin text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform public.ictc_user_check(p_id, p_pin);
+  return jsonb_build_object(
+    'items', (select count(*) from public.ictc_gm_items i where i.owner = p_id and not i.deleted),
+    'files', (select count(*) from public.ictc_gm_blobs b where b.owner = p_id),
+    'bytes', (select coalesce(sum(b.size), 0) from public.ictc_gm_blobs b where b.owner = p_id));
+end $$;
+
 -- ---------- 권한 ----------
 do $$
 declare f record;
