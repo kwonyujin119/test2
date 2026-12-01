@@ -860,7 +860,7 @@
   .chat-msg.bot.brief { max-width: 100%; width: 100%; }
   .chat-msg.bot.brief .chat-body { width: 100%; align-items: stretch; }
   .brief-card { width: 100%; background: var(--card); border: 1.5px solid var(--gold); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); cursor: pointer; font-variant-numeric: tabular-nums; }
-  .bc-head { background: var(--navy, #0A2F7E); color: #fff; padding: 10px 14px 10px 8px; display: flex; align-items: center; gap: 10px; }
+  .bc-head { background: var(--navy, #0A2F7E); color: #fff; padding: 10px 8px 10px 14px; display: flex; align-items: center; gap: 12px; }
   .bc-char { width: 64px; height: 64px; flex-shrink: 0; object-fit: contain; margin-bottom: -10px; align-self: flex-end; }   /* 41 캐릭터 상반신 */
   .bc-htxt { flex: 1; min-width: 0; } .bc-date .nw { white-space: nowrap; }
   .bc-sym { width: 48px; height: 48px; flex-shrink: 0; object-fit: contain; }   /* 소방학교 심벌(흰 원 없이 그대로) */
@@ -3151,7 +3151,7 @@
   }
   function briefCardHtml(b, mid) {
     return `<div class="brief-card" ${mid ? `onclick="openBriefView('${esc(mid)}')"` : ''}>
-      <div class="bc-head"><img class="bc-char" src="assets/char41/char41-3d-profile.webp" alt="" width="64" height="64" decoding="async"><div class="bc-htxt"><div class="bc-date">${esc(b.titleA)} <span class="nw">${esc(b.titleB)}</span></div><div class="bc-room">${esc(b.room)}${b.manual ? '<span class="manual">수동 게시</span>' : ''}</div></div><img class="bc-sym" src="assets/ifa.png" alt="인천소방학교" width="48" height="48" decoding="async"></div>
+      <div class="bc-head"><img class="bc-sym" src="assets/ifa.png" alt="인천소방학교" width="48" height="48" decoding="async"><div class="bc-htxt"><div class="bc-date">${esc(b.titleA)} <span class="nw">${esc(b.titleB)}</span></div><div class="bc-room">${esc(b.room)}${b.manual ? '<span class="manual">수동 게시</span>' : ''}</div></div><img class="bc-char" src="assets/char41/char41-3d-profile.webp" alt="" width="64" height="64" decoding="async"></div>
       <div class="bc-body">
         <div class="bc-sec"><span class="bc-label">오늘 일정</span><span class="bc-n">${b.todayN}<small>건</small></span></div>
         ${b.today.length ? `<ul class="bc-list">${b.today.map(e => `<li class="${e.major ? 'major' : ''}"><b class="t">${esc(e.time)}</b><div><span class="ttl">${e.major ? '★ ' : ''}${esc(e.title)}${e.dayIdx ? `<span class="dayidx">${esc(e.dayIdx)}</span>` : ''}</span>${e.sub ? `<span class="sub">${esc(e.sub)}</span>` : ''}</div></li>`).join('')}</ul>${b.more ? `<div class="bc-more">… 외 ${b.more}건</div>` : ''}` : '<div class="bc-none">오늘 일정 없음</div>'}
@@ -3178,10 +3178,11 @@
       const box = (x, yy, w, h, col, r) => { if (measure) return; g.fillStyle = col; g.beginPath(); g.roundRect(x, yy, w, h, r); g.fill(); };
       // 머리
       const H = 230; if (!measure) { g.fillStyle = '#0A2F7E'; g.fillRect(0, 0, W, H); }
-      // [41 캐릭터 상반신] [제목 · 톡방] [소방학교 심벌]. 그림은 briefImgs() 로 미리 읽어 둔다
-      const CH = 170, SY = 104, tx = P + CH - 24, tw = W - P - SY - 20 - tx;
-      if (!measure && BRIEF_IMG.char) g.drawImage(BRIEF_IMG.char, P - 24, H - CH - 4, CH, CH);
-      if (!measure && BRIEF_IMG.sym) { const sw = BRIEF_IMG.sym.naturalWidth || 1, sh = BRIEF_IMG.sym.naturalHeight || 1, sc = SY / Math.max(sw, sh); g.drawImage(BRIEF_IMG.sym, W - P - sw * sc, H / 2 - sh * sc / 2, sw * sc, sh * sc); }   // 흰 원 없이 그대로
+      // 그림은 briefImgs() 로 미리 읽어 둔다
+      // [소방학교 심벌] [제목 · 톡방] [41 캐릭터 상반신]
+      const CH = 170, SY = 104, tx = P + SY + 28, tw = W - P - CH + 24 - 16 - tx;
+      if (!measure && BRIEF_IMG.sym) { const sw = BRIEF_IMG.sym.naturalWidth || 1, sh = BRIEF_IMG.sym.naturalHeight || 1, sc = SY / Math.max(sw, sh); g.drawImage(BRIEF_IMG.sym, P, H / 2 - sh * sc / 2, sw * sc, sh * sc); }   // 흰 원 없이 그대로
+      if (!measure && BRIEF_IMG.char) g.drawImage(BRIEF_IMG.char, W - P - CH + 24, H - CH - 4, CH, CH);
       { let px = 44; font(800, px); while (px > 34 && g.measureText(b.title).width > tw) { px -= 2; font(800, px); }
         if (g.measureText(b.title).width <= tw) txt(b.title, tx, 108, 800, px, '#fff');
         else { let q = 42; const wid = () => Math.max(g.measureText(b.titleA).width, g.measureText(b.titleB).width); font(800, q); while (q > 22 && wid() > tw) { q -= 2; font(800, q); } txt(b.titleA, tx, 80, 800, q, '#fff'); txt(b.titleB, tx, 80 + q + 8, 800, q, '#fff'); }   // 폭이 모자라면 날짜를 둘째 줄로
@@ -3191,7 +3192,8 @@
       // 오늘 일정
       txt('오늘 일정', P, y + 10, 800, 40, '#4B5563'); txt(`${b.todayN}`, W - P - 60, y + 14, 900, 68, '#123A8C', 'right'); txt('건', W - P, y + 14, 700, 34, '#6B7280', 'right'); y += 48;
       if (!b.today.length) { txt('오늘 일정 없음', P, y + 36, 700, 34, '#6B7280'); y += 60; }
-      for (const e of b.today) { const lines = wrap((e.major ? '★ ' : '') + e.title + (e.dayIdx ? `  (${e.dayIdx})` : ''), 40, W - P * 2 - 200, 2); const subLines = e.sub ? wrap(e.sub, 30, W - P * 2 - 200, 1) : []; const h = 30 + lines.length * 50 + subLines.length * 40;
+      for (const e of b.today) { const lw = W - P * 2 - 200; let lines = wrap((e.major ? '★ ' : '') + e.title, 40, lw, 2).map(l => l.trim());
+        if (e.dayIdx) { const tag = `(${e.dayIdx})`; font(800, 40); const last = lines[lines.length - 1]; if (g.measureText(last + ' ' + tag).width <= lw) lines[lines.length - 1] = last + ' ' + tag; else lines.push(tag); }   /* 일차 표시는 쪼개지 않고 통째로 */ const subLines = e.sub ? wrap(e.sub, 30, W - P * 2 - 200, 1) : []; const h = 30 + lines.length * 50 + subLines.length * 40;
         box(P, y, W - P * 2, h, e.major ? '#FFF6D1' : '#F2F4F7', 20); txt(e.time, P + 26, y + 58, 900, 38, e.major ? '#8A6A00' : '#123A8C'); let ly = y + 58; for (const l of lines) { txt(l, P + 200, ly, 800, 40, '#111827'); ly += 50; } for (const l of subLines) { txt(l, P + 200, ly - 6, 500, 30, '#4B5563'); ly += 40; } y += h + 14; }
       if (b.more) { txt(`… 외 ${b.more}건`, P, y + 30, 700, 30, '#6B7280'); y += 50; }
       y += 20;
