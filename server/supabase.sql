@@ -1,5 +1,5 @@
 -- ============================================================
--- SAIL:41 (지휘역량강화센터 일정·업무 보드) - Supabase 설정 (v6.25: 브리핑 글쓴이 이름 SAIL AI · v6.24: 아침 브리핑 푸시 알림(ictc_push·ictc_kv·GitHub Actions 깨우기) · v6.23: 브리핑에서 취소 일정은 건수 제외·[취소] 표시 · v6.22: 첨부 형식 확대(동영상·소리·zip 변형)·조각 업로드 · v6.21: 뉴스 순위 소방 정책 +80 최우선, 인천 +50, 소방 무관 기사 −50 · v6.20: 브리핑 공유 이미지 경로 · v6.19: 해외 −15 · v6.18: 지역 −8·무피해 −3·해프닝 −10·칼럼 −6 · v6.17: 해프닝 기사 감점 · v6.16: 인천 사건·시 정책만 최우선, 사망 가점 · v6.15: 뉴스 창 24시간·지역/전국 가중 · v6.14: 뉴스 5개·인천 최우선 · v6.13: 뉴스 수집을 DB 안에서(pg_net) · v6.12: 브리핑에 소방 뉴스 3개 · 내일·업무 절 삭제 · v6.11: 브리핑 평일 07:00 · v6.10: 관리자 브리핑 테스트는 매번 새 글 · v6.9: 브리핑 내일 일정은 건수만 · v6.8: 브리핑 목록에서 기한 지난 업무 제외 · v6.7: 브리핑 지금 올리기(관리자) · v6.6: 평일 08:00 아침 브리핑(pg_cron) · v6.5: 일정·업무 사진 첨부 경로 items/ 허용 · v6.4: 입력 크기 제한 · 일정↔연동카드 삭제·복구 일관성 · 41망 삭제 글 휴지통 · v6.3: 첨부 100MB · v6: 부서별 톡방 + 입장코드)
+-- SAIL:41 (지휘역량강화센터 일정·업무 보드) - Supabase 설정 (v6.26: 0mile 연동(메모 맞추기 ictc_zm · 사용량 · 오래된 첨부 정리) · v6.25: 브리핑 글쓴이 이름 SAIL AI · v6.24: 아침 브리핑 푸시 알림(ictc_push·ictc_kv·GitHub Actions 깨우기) · v6.23: 브리핑에서 취소 일정은 건수 제외·[취소] 표시 · v6.22: 첨부 형식 확대(동영상·소리·zip 변형)·조각 업로드 · v6.21: 뉴스 순위 소방 정책 +80 최우선, 인천 +50, 소방 무관 기사 −50 · v6.20: 브리핑 공유 이미지 경로 · v6.19: 해외 −15 · v6.18: 지역 −8·무피해 −3·해프닝 −10·칼럼 −6 · v6.17: 해프닝 기사 감점 · v6.16: 인천 사건·시 정책만 최우선, 사망 가점 · v6.15: 뉴스 창 24시간·지역/전국 가중 · v6.14: 뉴스 5개·인천 최우선 · v6.13: 뉴스 수집을 DB 안에서(pg_net) · v6.12: 브리핑에 소방 뉴스 3개 · 내일·업무 절 삭제 · v6.11: 브리핑 평일 07:00 · v6.10: 관리자 브리핑 테스트는 매번 새 글 · v6.9: 브리핑 내일 일정은 건수만 · v6.8: 브리핑 목록에서 기한 지난 업무 제외 · v6.7: 브리핑 지금 올리기(관리자) · v6.6: 평일 08:00 아침 브리핑(pg_cron) · v6.5: 일정·업무 사진 첨부 경로 items/ 허용 · v6.4: 입력 크기 제한 · 일정↔연동카드 삭제·복구 일관성 · 41망 삭제 글 휴지통 · v6.3: 첨부 100MB · v6: 부서별 톡방 + 입장코드)
 -- Supabase 대시보드 → SQL Editor → New query 에 전체를 붙여넣고 Run.
 -- 여러 번 실행해도 안전합니다. 기존 데이터와 이미 설정한 PIN은 유지됩니다.
 --
@@ -898,12 +898,143 @@ begin
     on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
     execute 'drop policy if exists "sail41 chat upload" on storage.objects';
     -- 경로는 chat/<톡방id>/<난수>.<확장자> (41망) 또는 items/<schedule|tasks|personal|briefing>/<난수>.<확장자> (일정·업무 사진 v6.5, 브리핑 공유 이미지 v6.20) 세 단계만
-    -- (화면 chatUpload · itemUpload 의 key 형식과 같아야 함). 수정·삭제 정책은 없으므로 anon 은 올린 파일을 바꾸거나 지울 수 없다
+    -- (화면 chatUpload · itemUpload 의 key 형식과 같아야 함). 수정 정책은 없고, 삭제는 편집 PIN 으로 승인된 파일만(아래 0mile 연동의 정리 기능) 가능하다
     execute $p$create policy "sail41 chat upload" on storage.objects for insert to anon, authenticated
       with check (bucket_id = 'sail41' and ((storage.foldername(name))[1] = 'chat' or (storage.foldername(name))[1] = 'items')
         and name ~ '^(chat/[A-Za-z0-9_.%-]{1,64}|items/(schedule|tasks|personal|briefing))/[A-Za-z0-9_.-]{1,80}$')$p$;   -- briefing: 카카오톡 공유용 브리핑 이미지
     execute 'drop policy if exists "sail41 public read" on storage.objects';
     execute $p$create policy "sail41 public read" on storage.objects for select to anon, authenticated using (bucket_id = 'sail41')$p$;
+  end if;
+end $$;
+
+-- ---------- 0mile 연동 (v6.26): 메모 맞추기 · 저장소 사용량 · 오래된 첨부 정리 ----------
+-- 0mile(공마일) 화면만 부른다. SAIL:41 화면·로컬 서버는 쓰지 않는다.
+-- (1) 메모: 개인업무와 같은 본인 확인(번호 + 비밀번호). 사람마다 따로 보관, 한 사람 3,000개까지
+create table if not exists public.ictc_zm (
+  uid         text not null,
+  id          text not null,
+  data        jsonb not null,
+  updated_at  timestamptz not null default now(),
+  primary key (uid, id)
+);
+alter table public.ictc_zm enable row level security;
+revoke all on public.ictc_zm from anon, authenticated;
+
+create or replace function public.ictc_zm_list(p_id text, p_pin text)
+returns table (data jsonb, updated_at timestamptz) language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform public.ictc_user_check(p_id, p_pin);
+  return query select z.data, z.updated_at from public.ictc_zm z where z.uid = p_id;
+end $$;
+
+create or replace function public.ictc_zm_save(p_id text, p_pin text, p_items jsonb)
+returns int language plpgsql security definer set search_path = public, extensions as $$
+declare it jsonb; n int := 0;
+begin
+  perform public.ictc_user_check(p_id, p_pin);
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 300 then raise exception 'ITEM_TOO_LARGE'; end if;
+  for it in select * from jsonb_array_elements(p_items) loop
+    perform public.ictc_check_item(it);
+    insert into public.ictc_zm (uid, id, data, updated_at) values (p_id, it->>'id', it, now())
+    on conflict (uid, id) do update set data = excluded.data, updated_at = now();
+    n := n + 1;
+  end loop;
+  -- 지움 표시는 90일 뒤 정리(그동안 다른 기기가 지움을 받아 간다)
+  delete from public.ictc_zm where uid = p_id and data->'deleted' = 'true'::jsonb and updated_at < now() - interval '90 days';
+  if (select count(*) from public.ictc_zm where uid = p_id) > 3000 then raise exception 'ITEM_TOO_LARGE'; end if;
+  return n;
+end $$;
+
+-- (2) 사용량: DB 크기와 첨부 저장소(sail41 버킷) 크기. 로컬 PostgreSQL 처럼 storage 가 없으면 저장소 값은 null
+--     orphan = 어느 글·일정에서도 쓰지 않는 첨부(41망은 톡방마다 최근 300개 글만 남기므로 밀려난 글의 첨부가 남는다). 올린 지 30일 지난 것만 센다
+create or replace function public.ictc_usage(p_pin text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare r jsonb := jsonb_build_object('db', pg_database_size(current_database())); s jsonb;
+begin
+  perform public.ictc_require_view(p_pin);
+  if exists (select 1 from pg_namespace where nspname = 'storage') then
+    execute $q$
+      with o as (select name, created_at, coalesce((metadata->>'size')::bigint, 0) as sz from storage.objects where bucket_id = 'sail41'),
+           x as (select o.*, public.ictc_file_used(o.name) as used from o)
+      select jsonb_build_object(
+        'st', coalesce(sum(sz), 0), 'n', count(*),
+        'orphan', coalesce(sum(sz) filter (where not used and created_at < now() - interval '30 days'), 0),
+        'orphan_n', count(*) filter (where not used and created_at < now() - interval '30 days'),
+        'old', coalesce(sum(sz) filter (where used and name like 'chat/%' and created_at < now() - interval '180 days'), 0),
+        'old_n', count(*) filter (where used and name like 'chat/%' and created_at < now() - interval '180 days')) from x $q$ into s;
+    r := r || s;
+  end if;
+  return r;
+end $$;
+
+-- 내부 전용: 이 첨부를 쓰는 글·일정·업무(휴지통 30일 포함)가 있는가
+create or replace function public.ictc_file_used(p_name text)
+returns boolean language sql stable security definer set search_path = public, extensions as $$
+  select exists (select 1 from public.ictc_items i where strpos(i.data::text, p_name) > 0)
+      or exists (select 1 from public.ictc_items_deleted d where strpos(d.data::text, p_name) > 0);
+$$;
+
+-- (3) 정리: 편집 PIN 을 아는 사람이 ictc_purge_plan 으로 지울 파일을 승인하면, 승인된 이름만 10분 동안 저장소 API 로 지울 수 있다.
+--     (공개 anon 키만으로는 아무것도 못 지운다. storage.objects 를 SQL 로 직접 지우면 실제 파일이 남으므로 저장소 API 를 거친다)
+create table if not exists public.ictc_purge (name text primary key, sz bigint not null default 0, used boolean not null default false, until timestamptz not null);
+alter table public.ictc_purge enable row level security;
+revoke all on public.ictc_purge from anon, authenticated;
+
+-- p_old_days = 0: 쓰지 않는 첨부만. 90 이상: 그 날수보다 오래된 41망 첨부도(글에서는 첨부만 빠진다)
+create or replace function public.ictc_purge_plan(p_edit_pin text, p_old_days int default 0)
+returns table (name text, sz bigint, used boolean) language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform public.ictc_require_edit(p_edit_pin);
+  if coalesce(p_old_days, 0) <> 0 and p_old_days < 90 then raise exception 'PURGE_DAYS_TOO_SHORT'; end if;
+  delete from public.ictc_purge;
+  if exists (select 1 from pg_namespace where nspname = 'storage') then
+    execute $q$
+      insert into public.ictc_purge (name, sz, used, until)
+      select x.name, x.sz, x.used, now() + interval '10 minutes' from (
+        select o.name, o.created_at, coalesce((o.metadata->>'size')::bigint, 0) as sz, public.ictc_file_used(o.name) as used
+          from storage.objects o where o.bucket_id = 'sail41') x
+       where (not x.used and x.created_at < now() - interval '30 days')
+          or ($1 >= 90 and x.used and x.name like 'chat/%' and x.created_at < now() - make_interval(days => $1))
+       order by x.created_at limit 2000 $q$ using coalesce(p_old_days, 0);
+  end if;
+  return query select g.name, g.sz, g.used from public.ictc_purge g order by g.name;
+end $$;
+
+-- 저장소 삭제 정책이 부르는 확인 함수(예/아니오만 돌려준다)
+create or replace function public.ictc_purge_allowed(p_name text)
+returns boolean language sql stable security definer set search_path = public, extensions as $$
+  select exists (select 1 from public.ictc_purge g where g.name = p_name and g.until > now());
+$$;
+
+-- 지운 뒤 마무리: 실제로 사라진 첨부를 41망 글에서 빼고(글만 남으면 그대로, 첨부뿐이던 글은 '(정리된 첨부)'), 승인 목록을 비운다. 돌려주는 값 = 지워진 파일 수
+create or replace function public.ictc_purge_done(p_edit_pin text)
+returns int language plpgsql security definer set search_path = public, extensions as $$
+declare g record; n int := 0; gone boolean;
+begin
+  perform public.ictc_require_edit(p_edit_pin);
+  if exists (select 1 from pg_namespace where nspname = 'storage') then
+    for g in select * from public.ictc_purge loop
+      execute 'select not exists (select 1 from storage.objects where bucket_id = ''sail41'' and name = $1)' into gone using g.name;
+      if not gone then continue; end if;
+      n := n + 1;
+      if g.used then
+        update public.ictc_items i set data = jsonb_set(i.data, '{files}', coalesce((select jsonb_agg(f) from jsonb_array_elements(i.data->'files') f where strpos(f::text, g.name) = 0), '[]'::jsonb))
+         where i.kind = 'chat' and jsonb_typeof(i.data->'files') = 'array' and i.data->'files' <> '[]'::jsonb and strpos((i.data->'files')::text, g.name) > 0;
+      end if;
+    end loop;
+    update public.ictc_items i set data = jsonb_set(i.data, '{text}', to_jsonb('(정리된 첨부)'::text))
+     where i.kind = 'chat' and i.data->'files' = '[]'::jsonb and coalesce(i.data->>'text', '') = '' and coalesce(i.data->'deleted', 'false'::jsonb) <> 'true'::jsonb;
+  end if;
+  delete from public.ictc_purge;
+  return n;
+end $$;
+
+do $$
+begin
+  if exists (select 1 from pg_namespace where nspname = 'storage') then
+    execute 'drop policy if exists "sail41 purge approved" on storage.objects';
+    execute $p$create policy "sail41 purge approved" on storage.objects for delete to anon, authenticated
+      using (bucket_id = 'sail41' and public.ictc_purge_allowed(name))$p$;
   end if;
 end $$;
 
@@ -914,7 +1045,7 @@ begin
   for f in select p.oid::regprocedure as sig, p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and p.proname like 'ictc\_%' loop
     execute format('revoke all on function %s from public', f.sig);
-    if f.name in ('ictc_fail_delay', 'ictc_check_pin', 'ictc_check_view_pin', 'ictc_user_check', 'ictc_require_view', 'ictc_require_edit', 'ictc_trash', 'ictc_chat_check', 'ictc_check_item', 'ictc_dt', 'ictc_briefing_text', 'ictc_chat_briefing', 'ictc_news_set', 'ictc_news_rank', 'ictc_news_fetch', 'ictc_news_pick', 'ictc_urlencode', 'ictc_push_kick') then
+    if f.name in ('ictc_fail_delay', 'ictc_check_pin', 'ictc_check_view_pin', 'ictc_user_check', 'ictc_require_view', 'ictc_require_edit', 'ictc_trash', 'ictc_chat_check', 'ictc_check_item', 'ictc_dt', 'ictc_briefing_text', 'ictc_chat_briefing', 'ictc_news_set', 'ictc_news_rank', 'ictc_news_fetch', 'ictc_news_pick', 'ictc_urlencode', 'ictc_push_kick', 'ictc_file_used') then
       execute format('revoke all on function %s from anon, authenticated', f.sig);   -- 내부 전용
     else
       execute format('grant execute on function %s to anon, authenticated', f.sig);
