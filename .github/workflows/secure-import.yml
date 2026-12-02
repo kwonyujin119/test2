@@ -1,0 +1,57 @@
+name: Secure schedule import
+# 직원 이름이 든 일정 목록을 공개 저장소에 평문으로 두지 않고 넣는다.
+# 1) 열쇠: DB(ictc_kv, anon 접근 불가)에 RSA 개인키를 만들어 두고 공개키만 실행 주석에 보인다.
+# 2) scripts/import/*.enc(AES 암호문) + *.key.enc(RSA 로 감싼 AES 키)가 있으면 DB 의 개인키로 풀어 일정표에 '추가만' 한다.
+#    같은 대시보드·같은 시작일·같은 제목·같은 담당이 이미 있으면 건너뛰고, 같은 id 는 덮어쓴다. 끝나면 개인키를 지운다.
+# 주석에는 건수만 남기고 이름·내용은 남기지 않는다.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/secure-import.yml', 'scripts/import/**']
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: 열쇠 · 가져오기
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -eo pipefail
+          if [ -z "$PGURL" ]; then echo "::error::Secret SUPABASE_DB_URL 이 없습니다"; exit 1; fi
+          sudo apt-get install -y -q postgresql-client >/dev/null 2>&1 || true
+          echo "::notice title=대시보드::$(psql "$PGURL" -At -c "select string_agg(id || '=' || name, ' · ' order by id) from public.ictc_boards")"
+          umask 077
+          if ls scripts/import/*.enc >/dev/null 2>&1 && [ -n "$(psql "$PGURL" -At -c "select 1 from public.ictc_kv where k='import_privkey'")" ]; then
+            psql "$PGURL" -At -c "select v from public.ictc_kv where k='import_privkey'" > priv.pem
+            for ENC in scripts/import/*.data.enc; do
+              B=${ENC%.data.enc}
+              openssl pkeyutl -decrypt -inkey priv.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in "$B.key.enc" -out aes.key
+              openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:aes.key -in "$ENC" -out plain.json
+              python3 - plain.json > imp.sql <<'PY'
+          import json,sys
+          d=json.load(open(sys.argv[1])); b=d['board'].replace("'","''"); q=lambda x:"$q$"+x+"$q$"
+          out=["create temp table imp(id text, data jsonb);"]+["insert into imp values (%s, %s::jsonb);"%(q(it['id']),q(json.dumps(it,ensure_ascii=False))) for it in d['items']]
+          out.append(f"""create temp table plan as select i.id, i.data, exists(select 1 from public.ictc_items x where x.kind='schedule' and x.board='{b}' and x.id<>i.id
+            and x.data->>'date'=i.data->>'date' and coalesce(x.data->>'title','')=i.data->>'title' and coalesce(x.data->>'owner','')=coalesce(i.data->>'owner','')) as dup from imp i;""")
+          out.append(f"""with ins as (insert into public.ictc_items (id, kind, board, data, updated_at) select id, 'schedule', '{b}', data, now() from plan where not dup
+            on conflict (id) do update set data=excluded.data, board=excluded.board, updated_at=now() returning 1)
+            select 'RESULT 대상 ' || (select count(*) from plan) || '건 · 넣음 ' || (select count(*) from ins) || '건 · 이미 있어 건너뜀 ' || (select count(*) from plan where dup) || '건';""")
+          print("\n".join(out))
+          PY
+              R=$(psql "$PGURL" -v ON_ERROR_STOP=1 -At -f imp.sql | grep '^RESULT' || true)
+              echo "::notice title=가져오기 $(basename "$B")::${R#RESULT } (대시보드 $(python3 -c "import json;print(json.load(open('plain.json'))['board'])"))"
+              rm -f aes.key plain.json imp.sql
+            done
+            psql "$PGURL" -At -c "delete from public.ictc_kv where k='import_privkey'" >/dev/null
+            rm -f priv.pem; echo "::notice title=열쇠::가져오기를 마치고 DB 의 개인키를 지웠습니다"
+          else
+            if [ -z "$(psql "$PGURL" -At -c "select 1 from public.ictc_kv where k='import_privkey'")" ]; then
+              openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out priv.pem 2>/dev/null
+              python3 -c "import sys;k=open('priv.pem').read().replace(\"'\",\"''\");open('k.sql','w').write(\"insert into public.ictc_kv (k, v) values ('import_privkey', '\"+k+\"') on conflict (k) do update set v=excluded.v, updated_at=now();\")"
+              psql "$PGURL" -v ON_ERROR_STOP=1 -At -f k.sql >/dev/null; rm -f k.sql
+            else psql "$PGURL" -At -c "select v from public.ictc_kv where k='import_privkey'" > priv.pem; fi
+            openssl pkey -in priv.pem -pubout -outform DER | base64 -w0 > pub.b64; rm -f priv.pem
+            echo "::notice title=공개키(DER base64)::$(cat pub.b64)"
+          fi
