@@ -54,6 +54,12 @@ if [[ " $* " != *" --no-sql "* ]]; then
     pcnt=$($PS -d ictc_verify -At -c "select count(*) || ':' || string_agg(room, ',') from ictc_push" 2>&1)
     pkv=$(psql -h $PGD -p 5499 -U anon -d ictc_verify -At -c "select * from ictc_kv" 2>&1); pkick=$(psql -h $PGD -p 5499 -U anon -d ictc_verify -At -c "select ictc_push_kick()" 2>&1)
     { [ "$pk" = "none" ] && [[ "$pbad" == *"CHAT_CODE_INVALID"* ]] && [ "$pcnt" = "1:ictc" ] && [[ "$pkv" == *"permission denied"* ]] && [[ "$pkick" == *"permission denied"* ]]; } && echo "  푸시 알림(키 없음 null·구독 저장·틀린 코드 거부·kv/kick anon 차단) ok" || { echo "  푸시 알림 검사 실패: $pk / $pbad / $pcnt / $pkv / $pkick"; ok=0; }
+    # --- v6.27 카카오 자동 공유: 틀린 PIN 거부 · pg_net 없으면 PG_NET_MISSING · 상태(연결 안 됨) · 내부 발송 함수 anon 차단
+    kbad=$($PS -d ictc_verify -At -c "select ictc_kakao_setup('0000','0123456789abcdef0123456789abcdef','code','https://x.example/')" 2>&1)
+    knet=$($PS -d ictc_verify -At -c "select ictc_kakao_setup('1234','0123456789abcdef0123456789abcdef','code','https://x.example/')" 2>&1)
+    kst=$($PS -d ictc_verify -At -c "select ictc_kakao_status('1234')->>'connected'" 2>&1)
+    ksend=$(psql -h $PGD -p 5499 -U anon -d ictc_verify -At -c "select ictc_kakao_send()" 2>&1); kself=$($PS -d ictc_verify -At -c "select ictc_kakao_send()" 2>&1)
+    { [[ "$kbad" == *"PIN_INVALID"* ]] && [[ "$knet" == *"PG_NET_MISSING"* ]] && [ "$kst" = "false" ] && [[ "$ksend" == *"permission denied"* ]] && [ "$kself" = "NOT_CONNECTED" ]; } && echo "  카카오 자동 공유(틀린 PIN 거부·pg_net 없음 안내·상태·발송 함수 anon 차단·미연결) ok" || { echo "  카카오 검사 실패: $kbad / $knet / $kst / $ksend / $kself"; ok=0; }
     nanon=$(psql -h $PGD -p 5499 -U anon -d ictc_verify -At -c "select * from ictc_news" 2>&1); [[ "$nanon" == *"permission denied"* ]] && echo "  뉴스 표 anon 차단 ok" || { echo "  뉴스 표가 anon 에 열려 있음: $nanon"; ok=0; }
     banon=$(psql -h $PGD -p 5499 -U anon -d ictc_verify -At -c "select ictc_chat_briefing('2026-10-27')" 2>&1); [[ "$banon" == *"permission denied"* ]] && echo "  브리핑 내부 함수 anon 거부 ok" || { echo "  브리핑 함수가 anon 에 열려 있음: $banon"; ok=0; }
     # --- v6.26 0mile 연동: 메모 저장·읽기(본인 확인) · 표 anon 차단 · 정리는 편집 PIN · 내부 함수 anon 차단

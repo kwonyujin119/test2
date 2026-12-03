@@ -1,5 +1,5 @@
 -- ============================================================
--- SAIL:41 (지휘역량강화센터 일정·업무 보드) - Supabase 설정 (v6.26: 0mile 연동(메모 맞추기 ictc_zm · 사용량 · 오래된 첨부 정리) · v6.25: 브리핑 글쓴이 이름 SAIL AI · v6.24: 아침 브리핑 푸시 알림(ictc_push·ictc_kv·GitHub Actions 깨우기) · v6.23: 브리핑에서 취소 일정은 건수 제외·[취소] 표시 · v6.22: 첨부 형식 확대(동영상·소리·zip 변형)·조각 업로드 · v6.21: 뉴스 순위 소방 정책 +80 최우선, 인천 +50, 소방 무관 기사 −50 · v6.20: 브리핑 공유 이미지 경로 · v6.19: 해외 −15 · v6.18: 지역 −8·무피해 −3·해프닝 −10·칼럼 −6 · v6.17: 해프닝 기사 감점 · v6.16: 인천 사건·시 정책만 최우선, 사망 가점 · v6.15: 뉴스 창 24시간·지역/전국 가중 · v6.14: 뉴스 5개·인천 최우선 · v6.13: 뉴스 수집을 DB 안에서(pg_net) · v6.12: 브리핑에 소방 뉴스 3개 · 내일·업무 절 삭제 · v6.11: 브리핑 평일 07:00 · v6.10: 관리자 브리핑 테스트는 매번 새 글 · v6.9: 브리핑 내일 일정은 건수만 · v6.8: 브리핑 목록에서 기한 지난 업무 제외 · v6.7: 브리핑 지금 올리기(관리자) · v6.6: 평일 08:00 아침 브리핑(pg_cron) · v6.5: 일정·업무 사진 첨부 경로 items/ 허용 · v6.4: 입력 크기 제한 · 일정↔연동카드 삭제·복구 일관성 · 41망 삭제 글 휴지통 · v6.3: 첨부 100MB · v6: 부서별 톡방 + 입장코드)
+-- SAIL:41 (지휘역량강화센터 일정·업무 보드) - Supabase 설정 (v6.27: 카카오톡 '나와의 채팅' 자동 공유(ictc_kakao_*, 06:58 갱신·07:04 발송) · v6.26: 0mile 연동(메모 맞추기 ictc_zm · 사용량 · 오래된 첨부 정리) · v6.25: 브리핑 글쓴이 이름 SAIL AI · v6.24: 아침 브리핑 푸시 알림(ictc_push·ictc_kv·GitHub Actions 깨우기) · v6.23: 브리핑에서 취소 일정은 건수 제외·[취소] 표시 · v6.22: 첨부 형식 확대(동영상·소리·zip 변형)·조각 업로드 · v6.21: 뉴스 순위 소방 정책 +80 최우선, 인천 +50, 소방 무관 기사 −50 · v6.20: 브리핑 공유 이미지 경로 · v6.19: 해외 −15 · v6.18: 지역 −8·무피해 −3·해프닝 −10·칼럼 −6 · v6.17: 해프닝 기사 감점 · v6.16: 인천 사건·시 정책만 최우선, 사망 가점 · v6.15: 뉴스 창 24시간·지역/전국 가중 · v6.14: 뉴스 5개·인천 최우선 · v6.13: 뉴스 수집을 DB 안에서(pg_net) · v6.12: 브리핑에 소방 뉴스 3개 · 내일·업무 절 삭제 · v6.11: 브리핑 평일 07:00 · v6.10: 관리자 브리핑 테스트는 매번 새 글 · v6.9: 브리핑 내일 일정은 건수만 · v6.8: 브리핑 목록에서 기한 지난 업무 제외 · v6.7: 브리핑 지금 올리기(관리자) · v6.6: 평일 08:00 아침 브리핑(pg_cron) · v6.5: 일정·업무 사진 첨부 경로 items/ 허용 · v6.4: 입력 크기 제한 · 일정↔연동카드 삭제·복구 일관성 · 41망 삭제 글 휴지통 · v6.3: 첨부 100MB · v6: 부서별 톡방 + 입장코드)
 -- Supabase 대시보드 → SQL Editor → New query 에 전체를 붙여넣고 Run.
 -- 여러 번 실행해도 안전합니다. 기존 데이터와 이미 설정한 PIN은 유지됩니다.
 --
@@ -857,6 +857,131 @@ begin
   return jsonb_array_length(picked);
 end $$;
 
+-- ---------- 카카오톡 '나와의 채팅' 자동 공유 (v6.27, pg_net) ----------
+-- 관리자가 앱에서 카카오 로그인으로 한 번 연결하면(REST API 키 + 인가 코드), DB 가 토큰을 받아 ictc_kv 에 둔다(anon 접근 불가, 화면에 돌려주지 않음).
+-- 평일 06:58 토큰 갱신 → 07:04 오늘 브리핑(지휘역량강화센터 톡방 자동 글)을 '나와의 채팅'으로 보냄(07:15 못 보냈으면 다시). 카카오 공식 API 는 남의 단톡방 자동 전송을 허용하지 않는다.
+-- 요청 값은 pg_net 의 params(주소 뒤 ?a=b, 자동 인코딩)로 보낸다. 카카오 OAuth·메시지 API 는 POST 의 주소 매개변수도 받는다.
+create or replace function public.ictc_kakao_kv(p_k text) returns text language sql stable security definer set search_path = public, extensions as $$
+  select v from public.ictc_kv where k = p_k;
+$$;
+create or replace function public.ictc_kakao_put(p_k text, p_v text) returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if p_v is null then delete from public.ictc_kv where k = p_k;
+  else insert into public.ictc_kv (k, v) values (p_k, p_v) on conflict (k) do update set v = excluded.v, updated_at = now(); end if;
+end $$;
+-- 토큰 응답 받기(받은 요청이 있으면). 결과: 'none' | 'pending' | 'ok' | 'error'
+create or replace function public.ictc_kakao_pick_token() returns text language plpgsql security definer set search_path = public, extensions as $$
+declare rid bigint; st int; body text; j jsonb;
+begin
+  rid := nullif(public.ictc_kakao_kv('kakao_req_token'), '')::bigint; if rid is null then return 'none'; end if;
+  execute 'select status_code, content from net._http_response where id = $1' into st, body using rid;
+  if st is null then return 'pending'; end if;
+  perform public.ictc_kakao_put('kakao_req_token', null);
+  begin j := body::jsonb; exception when others then j := '{}'::jsonb; end;
+  if st = 200 and j ? 'access_token' then
+    perform public.ictc_kakao_put('kakao_access', j->>'access_token');
+    perform public.ictc_kakao_put('kakao_access_exp', (now() + make_interval(secs => coalesce((j->>'expires_in')::int, 21599) - 120))::text);
+    if j ? 'refresh_token' then
+      perform public.ictc_kakao_put('kakao_refresh', j->>'refresh_token');
+      perform public.ictc_kakao_put('kakao_refresh_exp', (now() + make_interval(secs => coalesce((j->>'refresh_token_expires_in')::int, 5184000)))::text);
+    end if;
+    perform public.ictc_kakao_put('kakao_status', 'connected');
+    return 'ok';
+  end if;
+  perform public.ictc_kakao_put('kakao_status', 'error: ' || left(coalesce(j->>'error_description', j->>'msg', 'HTTP ' || st), 120));
+  return 'error';
+end $$;
+-- 토큰 갱신 요청(비동기)
+create or replace function public.ictc_kakao_refresh() returns bigint language plpgsql security definer set search_path = public, extensions as $$
+declare rid bigint; k text := public.ictc_kakao_kv('kakao_rest_key'); r text := public.ictc_kakao_kv('kakao_refresh');
+begin
+  if not exists (select 1 from pg_extension where extname = 'pg_net') or k is null or r is null then return null; end if;
+  rid := net.http_post('https://kauth.kakao.com/oauth/token', '{}'::jsonb,
+    jsonb_build_object('grant_type', 'refresh_token', 'client_id', k, 'refresh_token', r),
+    '{"Content-Type": "application/x-www-form-urlencoded;charset=utf-8"}'::jsonb, 10000);
+  perform public.ictc_kakao_put('kakao_req_token', rid::text);
+  return rid;
+end $$;
+-- 오늘 브리핑을 '나와의 채팅'으로(텍스트 2통: 일정 / 소방 뉴스). 결과 문자열을 돌려준다
+create or replace function public.ictc_kakao_send(p_day date default null, p_force boolean default false) returns text language plpgsql security definer set search_path = public, extensions as $$
+declare d date := coalesce(p_day, (now() at time zone 'Asia/Seoul')::date); dow text[] := array['일','월','화','수','목','금','토'];
+  tok text; exp timestamptz; txt text; room text; app text; head text; sched text := ''; news text := ''; sec text := ''; ln text; t1 text; t2 text; ids text := ''; rid bigint; n int := 0;
+begin
+  if not exists (select 1 from pg_extension where extname = 'pg_net') or public.ictc_kakao_kv('kakao_refresh') is null then return 'NOT_CONNECTED'; end if;
+  perform public.ictc_kakao_pick_token();
+  if not p_force and public.ictc_kakao_kv('kakao_sent_day') = d::text then return 'ALREADY_SENT'; end if;
+  tok := public.ictc_kakao_kv('kakao_access'); exp := nullif(public.ictc_kakao_kv('kakao_access_exp'), '')::timestamptz;
+  if tok is null or exp is null or exp < now() then perform public.ictc_kakao_refresh(); return 'REFRESHING'; end if;
+  select r.id into room from public.ictc_chat_rooms r order by r.sort limit 1;
+  select data->>'text' into txt from public.ictc_items where kind = 'chat' and id = 'brief-' || room || '-' || to_char(d, 'YYYYMMDD');
+  if txt is null then return 'NO_BRIEFING'; end if;
+  app := coalesce(public.ictc_kakao_kv('kakao_redirect'), 'https://kwonyujin119.github.io/test2/');
+  head := 'SAIL AI 아침 브리핑 (' || extract(year from d)::int || '. ' || extract(month from d)::int || '. ' || extract(day from d)::int || '. ' || dow[extract(dow from d)::int + 1] || ')';
+  foreach ln in array (string_to_array(txt, E'\n'))[2:] loop
+    if ln like '소방 뉴스%' then sec := 'news'; continue; end if;
+    if sec = 'news' then news := news || E'\n' || regexp_replace(regexp_replace(ln, '\s+https?://\S+\s*$', ''), '^\s+', '');
+    else sched := sched || E'\n' || regexp_replace(ln, '^\s+', ''); end if;
+  end loop;
+  t1 := head || sched; if length(t1) > 195 then t1 := left(t1, 193) || '…'; end if;
+  t2 := '소방 뉴스' || news; if length(t2) > 195 then t2 := left(t2, 193) || '…'; end if;
+  foreach ln in array array[t1, case when news <> '' then t2 end] loop
+    if ln is null then continue; end if;
+    rid := net.http_post('https://kapi.kakao.com/v2/api/talk/memo/default/send', '{}'::jsonb,
+      jsonb_build_object('template_object', jsonb_build_object('object_type', 'text', 'text', ln, 'link', jsonb_build_object('web_url', app, 'mobile_web_url', app), 'button_title', 'SAIL:41 열기')::text),
+      jsonb_build_object('Authorization', 'Bearer ' || tok, 'Content-Type', 'application/x-www-form-urlencoded;charset=utf-8'), 10000);
+    ids := ids || case when ids = '' then '' else ',' end || rid; n := n + 1;
+  end loop;
+  perform public.ictc_kakao_put('kakao_req_send', ids); perform public.ictc_kakao_put('kakao_sent_day', d::text); perform public.ictc_kakao_put('kakao_sent_at', now()::text);
+  return 'SENT ' || n;
+end $$;
+-- 관리자: 연결(인가 코드 → 토큰 요청). 토큰은 몇 초 뒤 ictc_kakao_status 가 받아 둔다
+create or replace function public.ictc_kakao_setup(p_edit_pin text, p_rest_key text, p_code text, p_redirect text) returns text language plpgsql security definer set search_path = public, extensions as $$
+declare rid bigint;
+begin
+  perform public.ictc_require_edit(p_edit_pin);
+  if not exists (select 1 from pg_extension where extname = 'pg_net') then raise exception 'PG_NET_MISSING'; end if;
+  if coalesce(p_rest_key, '') !~ '^[0-9a-f]{32}$' then raise exception 'KAKAO_KEY_INVALID'; end if;
+  if coalesce(p_code, '') = '' or length(p_code) > 512 or coalesce(p_redirect, '') !~ '^https://[^ ]{3,200}$' then raise exception 'KAKAO_CODE_INVALID'; end if;
+  perform public.ictc_kakao_put('kakao_rest_key', p_rest_key); perform public.ictc_kakao_put('kakao_redirect', p_redirect);
+  rid := net.http_post('https://kauth.kakao.com/oauth/token', '{}'::jsonb,
+    jsonb_build_object('grant_type', 'authorization_code', 'client_id', p_rest_key, 'redirect_uri', p_redirect, 'code', p_code),
+    '{"Content-Type": "application/x-www-form-urlencoded;charset=utf-8"}'::jsonb, 10000);
+  perform public.ictc_kakao_put('kakao_req_token', rid::text); perform public.ictc_kakao_put('kakao_status', 'waiting');
+  return 'OK';
+end $$;
+-- 관리자: 상태(토큰 값은 돌려주지 않는다). 마지막 발송 결과도 함께
+create or replace function public.ictc_kakao_status(p_edit_pin text) returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare ids text; i text; st int; body text; res text := '';
+begin
+  perform public.ictc_require_edit(p_edit_pin);
+  if exists (select 1 from pg_extension where extname = 'pg_net') then
+    perform public.ictc_kakao_pick_token();
+    ids := public.ictc_kakao_kv('kakao_req_send');
+    if coalesce(ids, '') <> '' then
+      foreach i in array string_to_array(ids, ',') loop
+        execute 'select status_code, content from net._http_response where id = $1' into st, body using i::bigint;
+        res := res || case when res = '' then '' else ' · ' end || case when st is null then '응답 기다리는 중' when st = 200 then '보냄' else '실패(' || st || ' ' || left(coalesce(body, ''), 80) || ')' end;
+      end loop;
+      if res <> '' and res !~ '기다리는' then perform public.ictc_kakao_put('kakao_last_result', res); end if;
+    end if;
+  end if;
+  return jsonb_build_object('pg_net', exists (select 1 from pg_extension where extname = 'pg_net'), 'connected', public.ictc_kakao_kv('kakao_refresh') is not null,
+    'status', public.ictc_kakao_kv('kakao_status'), 'refresh_exp', public.ictc_kakao_kv('kakao_refresh_exp'), 'sent_day', public.ictc_kakao_kv('kakao_sent_day'),
+    'sent_at', public.ictc_kakao_kv('kakao_sent_at'), 'last_result', coalesce(nullif(res, ''), public.ictc_kakao_kv('kakao_last_result')));
+end $$;
+-- 관리자: 지금 보내기(테스트). 토큰이 낡았으면 갱신을 요청하고 'REFRESHING' → 화면이 몇 초 뒤 다시 부른다
+create or replace function public.ictc_kakao_test(p_edit_pin text) returns text language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform public.ictc_require_edit(p_edit_pin);
+  return public.ictc_kakao_send(null, true);
+end $$;
+-- 관리자: 연결 끊기(카카오 토큰·키를 DB 에서 지움)
+create or replace function public.ictc_kakao_off(p_edit_pin text) returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform public.ictc_require_edit(p_edit_pin);
+  delete from public.ictc_kv where k like 'kakao\_%';
+end $$;
+
 -- 예약 실행(pg_cron): 평일 07:00 KST = UTC 일~목 22:00. 확장이 없으면(로컬 PostgreSQL·사전 검사) 건너뛴다.
 -- Supabase 에서 create extension 이 거부되면 대시보드 → Database → Extensions 에서 pg_cron 을 켜고 이 파일을 한 번 더 실행하면 등록된다.
 do $$
@@ -870,7 +995,10 @@ begin
   exception when others then raise notice 'pg_net 을 만들지 못했습니다(%). 대시보드 → Database → Extensions 에서 pg_net 을 켜면 뉴스가 DB 안에서 수집됩니다.', sqlerrm;
   end;
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    perform cron.unschedule(jobid) from cron.job where jobname in ('sail41-briefing', 'sail41-news-fetch-1', 'sail41-news-fetch-2', 'sail41-news-pick-1', 'sail41-news-pick-2');
+    perform cron.unschedule(jobid) from cron.job where jobname in ('sail41-briefing', 'sail41-news-fetch-1', 'sail41-news-fetch-2', 'sail41-news-pick-1', 'sail41-news-pick-2', 'sail41-kakao-refresh', 'sail41-kakao-send', 'sail41-kakao-send-2');
+    perform cron.schedule('sail41-kakao-refresh', '58 21 * * 0-4', 'select public.ictc_kakao_refresh()');   -- 06:58 KST 카카오 토큰 갱신
+    perform cron.schedule('sail41-kakao-send',    '4 22 * * 0-4',  'select public.ictc_kakao_send()');      -- 07:04 '나와의 채팅'으로 브리핑
+    perform cron.schedule('sail41-kakao-send-2',  '15 22 * * 0-4', 'select public.ictc_kakao_send()');      -- 07:15 못 보냈으면 다시(이미 보냈으면 그냥 끝)
     perform cron.schedule('sail41-news-fetch-1', '45 21 * * 0-4', 'select public.ictc_news_fetch()');   -- 06:45 KST RSS 요청
     perform cron.schedule('sail41-news-pick-1',  '57 21 * * 0-4', 'select public.ictc_news_pick()');    -- 06:57 고르기 → 07:00 브리핑에 실림
     perform cron.schedule('sail41-briefing',     '0 22 * * 0-4',  'select public.ictc_chat_briefing()'); -- 07:00 브리핑
@@ -1045,7 +1173,7 @@ begin
   for f in select p.oid::regprocedure as sig, p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and p.proname like 'ictc\_%' loop
     execute format('revoke all on function %s from public', f.sig);
-    if f.name in ('ictc_fail_delay', 'ictc_check_pin', 'ictc_check_view_pin', 'ictc_user_check', 'ictc_require_view', 'ictc_require_edit', 'ictc_trash', 'ictc_chat_check', 'ictc_check_item', 'ictc_dt', 'ictc_briefing_text', 'ictc_chat_briefing', 'ictc_news_set', 'ictc_news_rank', 'ictc_news_fetch', 'ictc_news_pick', 'ictc_urlencode', 'ictc_push_kick', 'ictc_file_used') then
+    if f.name in ('ictc_fail_delay', 'ictc_check_pin', 'ictc_check_view_pin', 'ictc_user_check', 'ictc_require_view', 'ictc_require_edit', 'ictc_trash', 'ictc_chat_check', 'ictc_check_item', 'ictc_dt', 'ictc_briefing_text', 'ictc_chat_briefing', 'ictc_news_set', 'ictc_news_rank', 'ictc_news_fetch', 'ictc_news_pick', 'ictc_urlencode', 'ictc_push_kick', 'ictc_file_used', 'ictc_kakao_kv', 'ictc_kakao_put', 'ictc_kakao_pick_token', 'ictc_kakao_refresh', 'ictc_kakao_send') then
       execute format('revoke all on function %s from anon, authenticated', f.sig);   -- 내부 전용
     else
       execute format('grant execute on function %s to anon, authenticated', f.sig);
