@@ -1,6 +1,6 @@
 name: Briefing test (manual post)
 # 실제 DB 에 '수동 게시' 브리핑을 톡방마다 하나씩 올리고 본문을 실행 주석(notice)으로 보여 준다.
-# 실행: Actions 탭 → Run workflow, 또는 이 파일을 수정해 푸시(수정 11). 직원에게 보이는 글이 올라가므로 테스트 뒤 톡방에서 지워도 된다.
+# 실행: Actions 탭 → Run workflow, 또는 이 파일을 수정해 푸시(수정 12). 직원에게 보이는 글이 올라가므로 테스트 뒤 톡방에서 지워도 된다.
 on:
   workflow_dispatch:
   push:
@@ -34,4 +34,13 @@ jobs:
           echo "## 수동 브리핑 본문 (지휘역량강화센터)" >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"; cat body.txt >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
           # 주석은 단계당 10개 한도 → 일정 부분과 뉴스 부분을 각각 한 줄로 합쳐 표시
           echo "::notice title=본문(일정)::$(sed -n '1,/^소방 뉴스/p' body.txt | sed '/^소방 뉴스/d' | tr '\n' '|')"
+          # 카카오톡 '나와의 채팅' 카드 발송(연결돼 있을 때). 토큰 값은 찍지 않고 연결 여부·결과 코드만
+          KC=$(psql "$PGURL" -At -c "select coalesce(max(case when k='kakao_refresh' then 'Y' end),'N') || ' status=' || coalesce(max(case when k='kakao_status' then v end),'-') from public.ictc_kv where k in ('kakao_refresh','kakao_status')")
+          echo "::notice title=카카오 연결::$KC"
+          if [ "${KC%% *}" = "Y" ]; then
+            for i in 1 2 3; do KS=$(psql "$PGURL" -At -c "select public.ictc_kakao_send('$DAY'::date, true)"); [ "$KS" != "REFRESHING" ] && break; sleep 6; done
+            sleep 8
+            KR=$(psql "$PGURL" -At -c "select string_agg(coalesce(r.status_code::text,'대기') || ':' || left(coalesce(r.content,''),120), ' | ') from unnest(string_to_array((select v from public.ictc_kv where k='kakao_req_send'), ',')) i left join net._http_response r on r.id = i::bigint")
+            echo "::notice title=카카오 발송::$KS → $KR"
+          fi
           echo "::notice title=본문(뉴스)::$(sed -n '/^소방 뉴스/,$p' body.txt | sed 's#https://news.google.com/rss/articles/[^ ]*#(링크)#' | tr '\n' '|')"
