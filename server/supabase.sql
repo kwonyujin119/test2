@@ -1,5 +1,5 @@
 -- ============================================================
--- SAIL:41 (지휘역량강화센터 일정·업무 보드) - Supabase 설정 (v6.27: 카카오톡 '나와의 채팅' 자동 공유(ictc_kakao_*, 06:58 갱신·07:04 발송) · v6.26: 0mile 연동(메모 맞추기 ictc_zm · 사용량 · 오래된 첨부 정리) · v6.25: 브리핑 글쓴이 이름 SAIL AI · v6.24: 아침 브리핑 푸시 알림(ictc_push·ictc_kv·GitHub Actions 깨우기) · v6.23: 브리핑에서 취소 일정은 건수 제외·[취소] 표시 · v6.22: 첨부 형식 확대(동영상·소리·zip 변형)·조각 업로드 · v6.21: 뉴스 순위 소방 정책 +80 최우선, 인천 +50, 소방 무관 기사 −50 · v6.20: 브리핑 공유 이미지 경로 · v6.19: 해외 −15 · v6.18: 지역 −8·무피해 −3·해프닝 −10·칼럼 −6 · v6.17: 해프닝 기사 감점 · v6.16: 인천 사건·시 정책만 최우선, 사망 가점 · v6.15: 뉴스 창 24시간·지역/전국 가중 · v6.14: 뉴스 5개·인천 최우선 · v6.13: 뉴스 수집을 DB 안에서(pg_net) · v6.12: 브리핑에 소방 뉴스 3개 · 내일·업무 절 삭제 · v6.11: 브리핑 평일 07:00 · v6.10: 관리자 브리핑 테스트는 매번 새 글 · v6.9: 브리핑 내일 일정은 건수만 · v6.8: 브리핑 목록에서 기한 지난 업무 제외 · v6.7: 브리핑 지금 올리기(관리자) · v6.6: 평일 08:00 아침 브리핑(pg_cron) · v6.5: 일정·업무 사진 첨부 경로 items/ 허용 · v6.4: 입력 크기 제한 · 일정↔연동카드 삭제·복구 일관성 · 41망 삭제 글 휴지통 · v6.3: 첨부 100MB · v6: 부서별 톡방 + 입장코드)
+-- SAIL:41 (지휘역량강화센터 일정·업무 보드) - Supabase 설정 (v6.28: 카카오 브리핑 이미지 카드(41망에서 직접 확인 · 이미지로 보기) · v6.27: 카카오톡 '나와의 채팅' 자동 공유(ictc_kakao_*, 06:58 갱신·07:04 발송) · v6.26: 0mile 연동(메모 맞추기 ictc_zm · 사용량 · 오래된 첨부 정리) · v6.25: 브리핑 글쓴이 이름 SAIL AI · v6.24: 아침 브리핑 푸시 알림(ictc_push·ictc_kv·GitHub Actions 깨우기) · v6.23: 브리핑에서 취소 일정은 건수 제외·[취소] 표시 · v6.22: 첨부 형식 확대(동영상·소리·zip 변형)·조각 업로드 · v6.21: 뉴스 순위 소방 정책 +80 최우선, 인천 +50, 소방 무관 기사 −50 · v6.20: 브리핑 공유 이미지 경로 · v6.19: 해외 −15 · v6.18: 지역 −8·무피해 −3·해프닝 −10·칼럼 −6 · v6.17: 해프닝 기사 감점 · v6.16: 인천 사건·시 정책만 최우선, 사망 가점 · v6.15: 뉴스 창 24시간·지역/전국 가중 · v6.14: 뉴스 5개·인천 최우선 · v6.13: 뉴스 수집을 DB 안에서(pg_net) · v6.12: 브리핑에 소방 뉴스 3개 · 내일·업무 절 삭제 · v6.11: 브리핑 평일 07:00 · v6.10: 관리자 브리핑 테스트는 매번 새 글 · v6.9: 브리핑 내일 일정은 건수만 · v6.8: 브리핑 목록에서 기한 지난 업무 제외 · v6.7: 브리핑 지금 올리기(관리자) · v6.6: 평일 08:00 아침 브리핑(pg_cron) · v6.5: 일정·업무 사진 첨부 경로 items/ 허용 · v6.4: 입력 크기 제한 · 일정↔연동카드 삭제·복구 일관성 · 41망 삭제 글 휴지통 · v6.3: 첨부 100MB · v6: 부서별 톡방 + 입장코드)
 -- Supabase 대시보드 → SQL Editor → New query 에 전체를 붙여넣고 Run.
 -- 여러 번 실행해도 안전합니다. 기존 데이터와 이미 설정한 PIN은 유지됩니다.
 --
@@ -906,6 +906,7 @@ end $$;
 create or replace function public.ictc_kakao_send(p_day date default null, p_force boolean default false) returns text language plpgsql security definer set search_path = public, extensions as $$
 declare d date := coalesce(p_day, (now() at time zone 'Asia/Seoul')::date); dow text[] := array['일','월','화','수','목','금','토'];
   tok text; exp timestamptz; txt text; room text; app text; head text; sched text := ''; news text := ''; sec text := ''; ln text; t1 text; t2 text; ids text := ''; rid bigint; n int := 0;
+  mid text; go text; nsched int := 0; nnews int := 0; msgs jsonb; o jsonb;
 begin
   if not exists (select 1 from pg_extension where extname = 'pg_net') or public.ictc_kakao_kv('kakao_refresh') is null then return 'NOT_CONNECTED'; end if;
   perform public.ictc_kakao_pick_token();
@@ -913,21 +914,31 @@ begin
   tok := public.ictc_kakao_kv('kakao_access'); exp := nullif(public.ictc_kakao_kv('kakao_access_exp'), '')::timestamptz;
   if tok is null or exp is null or exp < now() then perform public.ictc_kakao_refresh(); return 'REFRESHING'; end if;
   select r.id into room from public.ictc_chat_rooms r order by r.sort limit 1;
-  select data->>'text' into txt from public.ictc_items where kind = 'chat' and id = 'brief-' || room || '-' || to_char(d, 'YYYYMMDD');
+  mid := 'brief-' || room || '-' || to_char(d, 'YYYYMMDD');
+  select data->>'text' into txt from public.ictc_items where kind = 'chat' and id = mid;
   if txt is null then return 'NO_BRIEFING'; end if;
-  app := coalesce(public.ictc_kakao_kv('kakao_redirect'), 'https://kwonyujin119.github.io/test2/');
+  app := rtrim(coalesce(public.ictc_kakao_kv('kakao_redirect'), 'https://kwonyujin119.github.io/test2/'), '/') || '/';
   head := 'SAIL AI 아침 브리핑 (' || extract(year from d)::int || '. ' || extract(month from d)::int || '. ' || extract(day from d)::int || '. ' || dow[extract(dow from d)::int + 1] || ')';
   foreach ln in array (string_to_array(txt, E'\n'))[2:] loop
     if ln like '소방 뉴스%' then sec := 'news'; continue; end if;
-    if sec = 'news' then news := news || E'\n' || regexp_replace(regexp_replace(ln, '\s+https?://\S+\s*$', ''), '^\s+', '');
-    else sched := sched || E'\n' || regexp_replace(ln, '^\s+', ''); end if;
+    if sec = 'news' then news := news || E'\n' || regexp_replace(regexp_replace(ln, '\s+https?://\S+\s*$', ''), '^\s+', ''); nnews := nnews + 1;
+    else sched := sched || E'\n' || regexp_replace(ln, '^\s+', ''); if ln ~ '^\s' then nsched := nsched + 1; end if; end if;
   end loop;
   t1 := head || sched; if length(t1) > 195 then t1 := left(t1, 193) || '…'; end if;
   t2 := '소방 뉴스' || news; if length(t2) > 195 then t2 := left(t2, 193) || '…'; end if;
-  foreach ln in array array[t1, case when news <> '' then t2 end] loop
-    if ln is null then continue; end if;
+  -- v6.28: 첫 통은 이미지 카드(표지 + 「41망에서 직접 확인」 · 「이미지로 보기」). 이미지를 누르면 앱이 두 가지 중 고르게 한다. 이어서 일정 · 소방 뉴스 글
+  go := app || '#brief=' || mid;
+  msgs := jsonb_build_array(jsonb_build_object('object_type', 'feed',
+      'content', jsonb_build_object('title', head, 'description', coalesce(nullif(substring(txt from '오늘 일정 \d+건'), ''), '오늘 일정') || case when nnews > 0 then ' · 소방 뉴스 ' || nnews || '개' else '' end,
+        'image_url', app || 'assets/brief-cover.png', 'image_width', 800, 'image_height', 400, 'link', jsonb_build_object('web_url', go, 'mobile_web_url', go)),
+      'buttons', jsonb_build_array(
+        jsonb_build_object('title', '41망에서 직접 확인', 'link', jsonb_build_object('web_url', go || '&v=chat', 'mobile_web_url', go || '&v=chat')),
+        jsonb_build_object('title', '이미지로 보기', 'link', jsonb_build_object('web_url', go || '&v=img', 'mobile_web_url', go || '&v=img')))),
+    jsonb_build_object('object_type', 'text', 'text', t1, 'link', jsonb_build_object('web_url', go || '&v=chat', 'mobile_web_url', go || '&v=chat'), 'button_title', '41망에서 보기'));
+  if news <> '' then msgs := msgs || jsonb_build_array(jsonb_build_object('object_type', 'text', 'text', t2, 'link', jsonb_build_object('web_url', go || '&v=chat', 'mobile_web_url', go || '&v=chat'), 'button_title', '41망에서 보기')); end if;
+  for o in select value from jsonb_array_elements(msgs) loop
     rid := net.http_post('https://kapi.kakao.com/v2/api/talk/memo/default/send', '{}'::jsonb,
-      jsonb_build_object('template_object', jsonb_build_object('object_type', 'text', 'text', ln, 'link', jsonb_build_object('web_url', app, 'mobile_web_url', app), 'button_title', 'SAIL:41 열기')::text),
+      jsonb_build_object('template_object', o::text),
       jsonb_build_object('Authorization', 'Bearer ' || tok, 'Content-Type', 'application/x-www-form-urlencoded;charset=utf-8'), 10000);
     ids := ids || case when ids = '' then '' else ',' end || rid; n := n + 1;
   end loop;

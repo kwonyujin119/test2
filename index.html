@@ -1391,6 +1391,17 @@
     <div class="sheet-foot"><button type="button" class="btn ghost" onclick="closeModal('xlsxModal')">닫기</button><button type="button" class="btn primary" id="xlAddBtn" style="display:none;flex:1" onclick="xlCommit()">추가</button></div>
   </div>
 </div>
+<!-- 카카오톡 브리핑 카드에서 들어왔을 때: 41망에서 직접 확인 / 이미지로 보기 -->
+<div class="sheet-bg" id="briefPick" onclick="if(event.target===this)closeModal('briefPick')">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="briefPickTitle" style="max-width:420px">
+    <div class="handle"></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px"><img src="assets/char41/char41-3d-avatar.webp" alt="" width="52" height="52" style="border-radius:12px;background:#fff;border:1px solid var(--line)"><div><h2 id="briefPickTitle" style="margin:0">SAIL AI 아침 브리핑</h2><div id="briefPickSub" style="font-size:14px;color:var(--text-2)"></div></div></div>
+    <div style="display:grid;gap:10px;margin-top:12px">
+      <button type="button" class="btn primary" style="padding:16px;font-size:16.5px" onclick="briefRoute(BR.mid,'chat')">41망에서 직접 확인하기</button>
+      <button type="button" class="btn ghost" style="padding:16px;font-size:16.5px" onclick="briefRoute(BR.mid,'img')">이미지로 보기</button>
+    </div>
+  </div>
+</div>
 <!-- 카카오톡 자동 공유(관리자): 평일 07:04 브리핑을 내 카카오톡 '나와의 채팅'으로 -->
 <div class="sheet-bg" id="kakaoModal" onclick="if(event.target===this)closeModal('kakaoModal')">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="kakaoTitle" style="max-width:640px">
@@ -1994,6 +2005,10 @@
     if (n.tab && n.tab !== currentTab()) showTab(n.tab);
   }
   window.addEventListener('popstate', e => {
+    if (/^#(brief|chat)=/.test(location.hash)) {   // 앱이 열린 채로 바로가기 주소를 연 경우(같은 페이지에서 # 만 바뀜)
+      const h = location.hash; try { history.replaceState({ ...navNow(), app: true }, '', hashFor(navNow())); } catch (err) {}
+      if (lsGet(LS.viewPin) || !REMOTE) deepLink(h); else DEEP_HASH = h; return;
+    }
     const n = e.state;
     if (document.getElementById('imgViewer').classList.contains('open')) { closeViewer(true); return; }   // 뒤로 가기는 뷰어만 닫는다
     if (document.getElementById('briefView').classList.contains('open')) { closeBriefView(true); return; }
@@ -2723,7 +2738,9 @@
       const file = new File([blob], `SAIL41-brief-${new Date().getFullYear()}${String(b.month).padStart(2, '0')}${String(b.day).padStart(2, '0')}.png`, { type: 'image/png' });
       const up = await api.itemUpload('briefing', file);   // 카카오 메시지의 이미지는 주소(URL)여야 해서 저장소에 올린다
       const appUrl = location.origin + location.pathname;
-      Kakao.Share.sendDefault({ objectType: 'feed', content: { title: `${b.title} · ${b.room}`, description: `오늘 일정 ${b.todayN}건${b.news.length ? ` · 소방 뉴스 ${b.news.length}개` : ''}`, imageUrl: up.url, imageWidth: canvas.width, imageHeight: canvas.height, link: { mobileWebUrl: appUrl, webUrl: appUrl } }, buttons: [{ title: 'SAIL:41 열기', link: { mobileWebUrl: appUrl, webUrl: appUrl } }] });
+      const go = v => `${appUrl}#brief=${encodeURIComponent(BV.mid || '')}${v ? '&v=' + v : ''}`;   // 이미지를 누르면 앱의 선택 화면(41망 / 이미지), 아래 단추는 바로 그쪽으로
+      Kakao.Share.sendDefault({ objectType: 'feed', content: { title: `${b.title} · ${b.room}`, description: `오늘 일정 ${b.todayN}건${b.news.length ? ` · 소방 뉴스 ${b.news.length}개` : ''}`, imageUrl: up.url, imageWidth: canvas.width, imageHeight: canvas.height, link: { mobileWebUrl: go(''), webUrl: go('') } },
+        buttons: [{ title: '41망에서 직접 확인', link: { mobileWebUrl: go('chat'), webUrl: go('chat') } }, { title: '이미지로 보기', link: { mobileWebUrl: go('img'), webUrl: go('img') } }] });
     } catch (e) { toast((e.message || '카카오톡 공유 실패') + ' · 폰 공유 창으로 보냅니다', 3500); await briefImage('share'); }
   }
   async function openTrash() {
@@ -3204,8 +3221,8 @@
         ${mid ? '<div class="bc-foot">누르면 크게 보기 · 이미지로 저장</div>' : ''}
       </div></div>`;
   }
-  const BV = { b: null };
-  function openBriefView(mid, msg) { const m = msg || chatMsgs(CHAT.room).find(x => x.id === mid); const b = m && parseBrief(m.text, m.created); if (!b) return; BV.b = b; document.getElementById('bvBody').innerHTML = briefCardHtml(b, null); document.getElementById('briefView').classList.add('open'); document.getElementById('bvBody').scrollTop = 0; pushNav({ overlay: 'briefView' }); }
+  const BV = { b: null, mid: '' };
+  function openBriefView(mid, msg) { const m = msg || chatMsgs(CHAT.room).find(x => x.id === mid); const b = m && parseBrief(m.text, m.created); if (!b) return; BV.b = b; BV.mid = m.id; document.getElementById('bvBody').innerHTML = briefCardHtml(b, null); document.getElementById('briefView').classList.add('open'); document.getElementById('bvBody').scrollTop = 0; pushNav({ overlay: 'briefView' }); }
   function closeBriefView(viaHistory) { const v = document.getElementById('briefView'); if (!v.classList.contains('open')) return; v.classList.remove('open'); if (!viaHistory && history.state && history.state.overlay === 'briefView') history.back(); }
   // 이미지: 앱이 캔버스에 직접 그린다(1080px 폭, 내용 길이만큼 세로). 서버 없이 폰에서 만든다
   const BRIEF_IMG = {};
@@ -3664,6 +3681,35 @@
     if (window.XLSX) return Promise.resolve();
     return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'assets/vendor/xlsx.full.min.js'; s.onload = res; s.onerror = () => rej(new Error('엑셀 처리 파일을 불러오지 못했어요. 인터넷 연결을 확인하세요')); document.head.appendChild(s); });
   }
+  /* ── 카카오톡 브리핑 카드 → 앱: #brief=<글 id>[&v=chat|img]. 글 id 는 brief-<톡방>-<YYYYMMDD>[-m…] ── */
+  const BR = { mid: '' };
+  const briefRoomOf = mid => { const m = String(mid || '').match(/^brief-(.+)-(\d{8})(-m\d+)?$/); return m ? { room: m[1], day: m[2] } : null; };
+  function briefPickOpen(mid) {
+    const r = briefRoomOf(mid); if (!r) { toast('브리핑 주소가 올바르지 않아요'); return; } BR.mid = mid;
+    document.getElementById('briefPickSub').textContent = `${+r.day.slice(4, 6)}월 ${+r.day.slice(6)}일 · ${chatRoomName(r.room) || r.room}`;
+    openModal('briefPick');
+  }
+  async function briefRoute(mid, v) {
+    const r = briefRoomOf(mid); if (!r) { toast('브리핑 주소가 올바르지 않아요'); return; }
+    if (document.getElementById('briefPick').classList.contains('open')) await closeModal('briefPick');
+    await openChat(); await enterRoom(r.room); if (CHAT.room !== r.room) return;   // 입장코드를 넣지 않으면 여기서 멈춤
+    let m = chatMsgs(r.room).find(x => x.id === mid);
+    if (!m) m = chatMsgs(r.room).filter(x => x.bot && !x.deleted && String(x.id).startsWith(`brief-${r.room}-${r.day}`)).pop();
+    if (!m) { toast('그 날 브리핑을 찾지 못했어요(지워졌거나 오래된 글)'); return; }
+    if (v === 'img') { await briefShowImage(m); return; }
+    setTimeout(() => chatJump(m.id), 300);
+  }
+  // 브리핑을 이미지(PNG)로 그려 사진 뷰어로 보여 준다(길게 눌러 저장·공유)
+  async function briefShowImage(m) {
+    const b = parseBrief(m.text, m.created); if (!b) { toast('이 글은 브리핑 형식이 아니에요'); return; }
+    toast('이미지를 만드는 중…', 1500);
+    if (b.news.length) { try { await loadQrLib(); b.news.forEach(nw => { try { nw.qr = qrCanvas(nw.url, 124); } catch (e) { nw.qr = null; } }); } catch (e) {} }
+    if (document.fonts && document.fonts.load) await document.fonts.load('900 76px Pretendard').catch(() => {});
+    await briefImgs(); const c = briefCanvas(b); const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+    const url = URL.createObjectURL(blob); const name = `SAIL41-brief-${b.year}${String(b.month).padStart(2, '0')}${String(b.day).padStart(2, '0')}.png`;
+    regView('brief:' + m.id, [{ url, name, type: 'image/png' }]); openViewer('brief:' + m.id, 0);
+  }
+
   /* ── 카카오톡 자동 공유(관리자): 연결(카카오 로그인 → 인가 코드 → DB 가 토큰 받음) · 상태 · 테스트 · 끊기 ── */
   const KAKAO_REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
   const fmtKDate = v => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.` : '-'; };
@@ -4162,6 +4208,14 @@
   window.addEventListener('resize', setAppbarH); window.addEventListener('load', setAppbarH); setAppbarH();
 
   /* ── 시작 ── */
+  let DEEP_HASH = location.hash;   // 바로가기 주소: #brief=<글 id>[&v=chat|img](카카오 브리핑 카드) · #chat=<톡방>(푸시 알림) · #a2hs
+  function deepLink(h) {
+    const hb = h.match(/^#brief=([^&/]+)(?:&v=(chat|img))?/);
+    if (hb) { const mid = decodeURIComponent(hb[1]); if (hb[2]) briefRoute(mid, hb[2]); else briefPickOpen(mid); return true; }
+    const hm = h.match(/^#chat=([^&/]+)/);
+    if (hm) { (async () => { try { await openChat(); await enterRoom(decodeURIComponent(hm[1])); } catch (e) {} })(); return true; }
+    return false;
+  }
   async function boot() {
     const h = parseHash(); state.board = h.board;
     try { await loadBoards(); } catch (e) { if (e.code && e.code.startsWith('VIEW_PIN')) { showLock(e.code === 'VIEW_PIN_INVALID' ? e.message : ''); return; } }
@@ -4171,11 +4225,11 @@
     setTimeout(maybeBriefing, 1500);
     const visits = (Number(lsGet('ictc.visits')) || 0) + 1; lsSet('ictc.visits', visits); updateInstallBtn(); updateAdminUI();
     if (!lsGet('ictc.hint.v2')) { lsSet('ictc.hint.v2', 1); lsSet('ictc.hint.v1', 1); setTimeout(() => toast('처음이세요? 누구나 추가·수정할 수 있어요.', 7000, openHelp, '사용 안내 보기'), 600); setTimeout(showTabTip, 1400); }
-    const hm = location.hash.match(/^#chat=([^&/]+)/);   // 알림을 누르면 #chat=<톡방> 으로 열린다 → 그 톡방으로
-    if (hm) { history.replaceState(null, '', location.pathname + location.search); setTimeout(async () => { try { await openChat(); await enterRoom(decodeURIComponent(hm[1])); } catch (e) {} }, 500); }
+    const deep = DEEP_HASH; DEEP_HASH = '';   // 시작 전에 잡아 둔 주소(initHistory 가 # 를 탭 주소로 바꾸기 전)
+    if (/^#(brief|chat)=/.test(deep)) setTimeout(() => deepLink(deep), 600);
     if (REMOTE) setTimeout(pushInit, 1200);
     if (SUPABASE) setTimeout(kakaoReturn, 300);
-    if (location.hash === '#a2hs') { setTimeout(installApp, 600); }                       // 인앱 브라우저에서 '브라우저로 열기' 뒤 돌아온 경우
+    if (deep === '#a2hs') { setTimeout(installApp, 600); }                       // 인앱 브라우저에서 '브라우저로 열기' 뒤 돌아온 경우
     else if (visits >= 2 || isInApp) setTimeout(showA2hs, isInApp ? 1500 : 2500);        // 설치 카드는 두 번째 방문부터. 카톡·네이버 앱 안에서는 첫 방문에도(바깥 브라우저로 안내)
   }
   if (REMOTE) {
