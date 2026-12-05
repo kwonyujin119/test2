@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0A2F7E">
 <title>SAIL:41 · 지휘역량강화센터</title>
+<!-- 카카오톡·메신저 링크 미리보기(브리핑 공유 카드). 이미지는 절대 주소여야 한다 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SAIL:41">
+<meta property="og:title" content="SAIL AI 아침 브리핑 · SAIL:41">
+<meta property="og:description" content="눌러서 41플랫폼에서 직접 보기 · 이미지 바로 보기">
+<meta property="og:image" content="https://kwonyujin119.github.io/test2/assets/brief-cover.png">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="400">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -905,7 +913,8 @@
   .bv-body .bc-list.tasks li { grid-template-columns: 1fr; }
   .bv-body .bc-row { font-size: 19px; } .bv-body .bc-row b { font-size: 24px; } .bv-body .bc-stats b { font-size: 34px; } .bv-body .bc-stats span { font-size: 15px; }
   .bv-body .bc-foot { display: none; }
-  .bv-bar { display: flex; gap: 10px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+  .bv-bar .btn { flex: 1 1 0; min-width: 0; padding: 13px 2px; font-size: 14px; line-height: 1.25; word-break: keep-all; white-space: nowrap; }
+  .bv-bar { display: flex; gap: 6px; padding: 10px 10px calc(12px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
   .bv-bar .btn { flex: 1; padding: 14px; font-size: 16px; }
   /* 사진 뷰어 */
   .viewer { position: fixed; inset: 0; background: #000; z-index: 150; display: none; flex-direction: column; color: #fff; user-select: none; -webkit-user-select: none; }
@@ -1397,8 +1406,8 @@
     <div class="handle"></div>
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px"><img src="assets/char41/char41-3d-avatar.webp" alt="" width="52" height="52" style="border-radius:12px;background:#fff;border:1px solid var(--line)"><div><h2 id="briefPickTitle" style="margin:0">SAIL AI 아침 브리핑</h2><div id="briefPickSub" style="font-size:14px;color:var(--text-2)"></div></div></div>
     <div style="display:grid;gap:10px;margin-top:12px">
-      <button type="button" class="btn primary" style="padding:16px;font-size:16.5px" onclick="briefRoute(BR.mid,'chat')">41망에서 직접 확인하기</button>
-      <button type="button" class="btn ghost" style="padding:16px;font-size:16.5px" onclick="briefRoute(BR.mid,'img')">이미지로 보기</button>
+      <button type="button" class="btn primary" style="padding:16px;font-size:16.5px" onclick="briefRoute(BR.mid,'chat')">41플랫폼에서 직접 보기</button>
+      <button type="button" class="btn ghost" style="padding:16px;font-size:16.5px" onclick="briefRoute(BR.mid,'img')">이미지 바로 보기</button>
     </div>
   </div>
 </div>
@@ -1443,7 +1452,7 @@
 <div class="brief-view" id="briefView" role="dialog" aria-modal="true" aria-label="브리핑 크게 보기">
   <div class="bv-top"><button type="button" class="v-btn" aria-label="닫기" onclick="closeBriefView()"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="bv-body" id="bvBody"></div>
-  <div class="bv-bar"><button type="button" class="btn primary" onclick="briefImage('save')">이미지로 저장</button><button type="button" class="btn ghost" onclick="briefImage('share')">공유</button></div>
+  <div class="bv-bar"><button type="button" class="btn primary" onclick="briefShareLink()" title="링크 카드: 누르면 41플랫폼에서 직접 보기 · 이미지 바로 보기">카톡 공유</button><button type="button" class="btn ghost" onclick="briefImage('save')">이미지 저장</button><button type="button" class="btn ghost" onclick="briefImage('share')">이미지 공유</button></div>
 </div>
 <!-- 사진 뷰어: 좌우로 밀어 넘기기, × 닫기, ⋮ 공유·복사·저장 -->
 <div class="viewer" id="imgViewer" role="dialog" aria-modal="true" aria-label="사진 보기">
@@ -2728,9 +2737,17 @@
   }
   // 카카오톡으로: JavaScript 키가 있으면 Kakao Share(카카오톡이 바로 열려 '나와의 채팅' 선택), 없으면 폰의 공유 창(카카오톡 → 나와의 채팅)
   function loadKakao() { if (window.Kakao) return Promise.resolve(); return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js'; sc.crossOrigin = 'anonymous'; sc.onload = res; sc.onerror = () => rej(new Error('카카오 SDK 를 불러오지 못했어요')); document.head.appendChild(sc); }); }
+  // 링크 카드로 공유: 카카오톡이 표지(og:image) 미리보기를 붙이고, 누르면 앱이 「41플랫폼에서 직접 보기 / 이미지 바로 보기」 선택 화면을 띄운다
+  async function briefShareLink() {
+    const b = BV.b; if (!b) return; const url = `${location.origin}${location.pathname.replace(/index\.html$/, '')}#brief=${encodeURIComponent(BV.mid || '')}`;
+    const text = `${b.title} · ${b.room}\n오늘 일정 ${b.todayN}건${b.news.length ? ` · 소방 뉴스 ${b.news.length}개` : ''}\n▶ 눌러서 41플랫폼에서 직접 보기 · 이미지 바로 보기`;
+    if (navigator.share) { try { await navigator.share({ title: b.title, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(text + '\n' + url); toast('공유 문구를 복사했어요. 카카오톡 대화창에 붙여 넣으세요', 4500); }
+    catch (e) { prompt('아래 내용을 복사해 카카오톡에 붙여 넣으세요', text + ' ' + url); }
+  }
   async function briefShareAuto() {
     const b = BV.b; if (!b) return;
-    if (!CFG.kakaoJsKey) { await briefImage('share'); return; }
+    if (!CFG.kakaoJsKey) { await briefShareLink(); return; }   // 카카오 앱 키가 없으면 링크 카드로(누르면 41플랫폼 선택 화면)
     try {
       await loadKakao(); if (!Kakao.isInitialized()) Kakao.init(CFG.kakaoJsKey);
       if (b.news.length) { try { await loadQrLib(); b.news.forEach(nw => { try { nw.qr = qrCanvas(nw.url, 124); } catch (e) { nw.qr = null; } }); } catch (e) {} }
@@ -2740,7 +2757,7 @@
       const appUrl = location.origin + location.pathname;
       const go = v => `${appUrl}#brief=${encodeURIComponent(BV.mid || '')}${v ? '&v=' + v : ''}`;   // 이미지를 누르면 앱의 선택 화면(41망 / 이미지), 아래 단추는 바로 그쪽으로
       Kakao.Share.sendDefault({ objectType: 'feed', content: { title: `${b.title} · ${b.room}`, description: `오늘 일정 ${b.todayN}건${b.news.length ? ` · 소방 뉴스 ${b.news.length}개` : ''}`, imageUrl: up.url, imageWidth: canvas.width, imageHeight: canvas.height, link: { mobileWebUrl: go(''), webUrl: go('') } },
-        buttons: [{ title: '41망에서 직접 확인', link: { mobileWebUrl: go('chat'), webUrl: go('chat') } }, { title: '이미지로 보기', link: { mobileWebUrl: go('img'), webUrl: go('img') } }] });
+        buttons: [{ title: '41플랫폼에서 직접 보기', link: { mobileWebUrl: go('chat'), webUrl: go('chat') } }, { title: '이미지 바로 보기', link: { mobileWebUrl: go('img'), webUrl: go('img') } }] });
     } catch (e) { toast((e.message || '카카오톡 공유 실패') + ' · 폰 공유 창으로 보냅니다', 3500); await briefImage('share'); }
   }
   async function openTrash() {
