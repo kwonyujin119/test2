@@ -1,0 +1,246 @@
+From 65a6043e1680ec3a1111273bf0f54b2ac777bb22 Mon Sep 17 00:00:00 2001
+From: kwonyujin119 <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 23:49:09 +0000
+Subject: [PATCH 1/2] =?UTF-8?q?[=EB=B6=88=EB=B9=9B]=20=EB=8B=AC=EB=A0=A5?=
+ =?UTF-8?q?=20=EB=B3=B4=EA=B8=B0=EC=9D=98=20=EC=B6=94=EA=B0=80=20=EC=B0=BD?=
+ =?UTF-8?q?=EC=9D=B4=20=EC=A7=80=EA=B8=88=20=ED=83=AD=EC=9C=BC=EB=A1=9C=20?=
+ =?UTF-8?q?=EC=A0=80=EC=9E=A5:=20Schedule=20=E2=86=92=20SAIL:41=20?=
+ =?UTF-8?q?=EC=9D=BC=EC=A0=95=ED=91=9C=20=C2=B7=20Attention=20=E2=86=92=20?=
+ =?UTF-8?q?=EC=A3=BC=EC=9A=94=EC=97=85=EB=AC=B4(=EA=B8=B0=ED=95=9C=C2=B7?=
+ =?UTF-8?q?=EB=B6=84=EB=A5=98)=20=C2=B7=20Individual=20Log=20=E2=86=92=20?=
+ =?UTF-8?q?=EB=82=B4=20=EA=B0=9C=EC=9D=B8=EC=97=85=EB=AC=B4.=20=EB=B2=84?=
+ =?UTF-8?q?=ED=8A=BC=20=EC=9D=B4=EB=A6=84=EB=8F=84=20=ED=83=AD=EC=97=90=20?=
+ =?UTF-8?q?=EB=94=B0=EB=9D=BC=20=EC=9D=BC=EC=A0=95/=EC=A3=BC=EC=9A=94?=
+ =?UTF-8?q?=EC=97=85=EB=AC=B4/=EA=B0=9C=EC=9D=B8=EC=97=85=EB=AC=B4=20?=
+ =?UTF-8?q?=EC=B6=94=EA=B0=80?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01M9CWCxE2cDVrqPpLefUcKM
+---
+ index.html | 22 +++++++++++++++++-----
+ 1 file changed, 17 insertions(+), 5 deletions(-)
+
+diff --git a/index.html b/index.html
+index 2c3eb73..31599fe 100644
+--- a/index.html
++++ b/index.html
+@@ -782,7 +782,7 @@ function dragStop(e){const d=drag; if(!d||(e.pointerId!=null&&e.pointerId!==d.pi
+   o.s=d.ns; o.e=d.ne; if(shift) o.d=ymd(addD(new Date(o.d+'T00:00'),shift)); save(); draw();
+   toast(`${hm(o.s)}–${hm(o.e)} 로 옮겼습니다`,()=>{Object.assign(o,was); save(); draw()})}
+ addEventListener('pointerup',dragStop); addEventListener('pointercancel',dragStop);
+-$('#pw').innerHTML=ic('l'); $('#nw').innerHTML=ic('r'); $('#add').innerHTML=ic('plus')+'업무 추가';
++$('#pw').innerHTML=ic('l'); $('#nw').innerHTML=ic('r'); const addLabel=()=>{const b=$('#add'); let t=''; try{t=TAB}catch(e){} if(b) b.innerHTML=ic('plus')+({tasks:'주요업무 추가',personal:'개인업무 추가'}[t]||'일정 추가')}; addLabel();   // TAB 은 아래에서 만들어지므로 처음 한 번은 '일정 추가'
+ $('#pw').onclick=()=>{wk=addD(wk,-ND);mm=new Date(wk);draw()}; $('#nw').onclick=()=>{wk=addD(wk,ND);mm=new Date(wk);draw()};
+ $('#tw').onclick=()=>{wk=anchor(new Date());mm=new Date();draw()};
+ $('#mb').innerHTML=ic('menu'); $('#mb').onclick=()=>document.body.classList.toggle('drawer');
+@@ -802,15 +802,22 @@ function edit(e,k){cur=e; curD=k||e.d; const isNew=!e.id;
+   $('#dt').textContent=isNew?'업무 추가':'업무 고치기'; $('#f-title').value=e.t||''; $('#f-date').value=e.d; $('#f-s').value=hm(e.s); $('#f-e').value=hm(e.e); $('#f-memo').value=e.memo||''; $('#f-rp').value=e.rp||''; $('#f-al').value=String(e.al||0);
+   document.querySelector(`[name=cat][value=${e.c||'work'}]`).checked=true;
+   $('#f-del').style.display=$('#f-done').style.display=isNew?'none':''; $('#f-done').textContent=(isNew?false:isDone(e,curD))?'완료 취소':'완료 처리'; $('#f-del').textContent=e.rp?'반복 전체를 휴지통으로':'휴지통으로';
+-  $('#f-to-w').style.display='none'; $('#f-to').value=isNew?'sail':''; toSet(); if(isNew) $('#dt').textContent='일정 추가 (SAIL:41 일정표 · 팀과 공유)';
++  cur.kind=isNew?({tasks:'tasks',personal:'personal'}[TAB]||'sail'):'';   // 새로 넣는 것은 지금 탭으로 간다: Schedule → 일정표 · Attention → 주요업무 · Individual Log → 개인업무
++  $('#f-to-w').style.display='none'; $('#f-to').value=cur.kind==='sail'?'sail':''; toSet();
++  if(isNew) $('#dt').textContent={sail:'일정 추가 (SAIL:41 일정표 · 팀과 공유)',tasks:'주요업무 추가 (SAIL:41 Attention · 팀과 공유)',personal:'개인업무 추가 (SAIL:41 Individual Log · 나만 보기)'}[cur.kind];
+   $('#veil').classList.add('on'); $('#f-title').focus();
+ }
+-function toSet(){const s=$('#f-to').value==='sail'&&!cur.id; $('#f-rp').closest('.g2').style.display=s?'none':''; $('#f-cats').style.display=s?'none':''; $('#f-scats').style.display=s?'':'none'; $('#f-catl').textContent=s?'구분 (SAIL:41 과 같음 · 여러 개 고를 수 있음)':'분류';
++function toSet(){const tk=cur&&!cur.id&&(cur.kind==='tasks'||cur.kind==='personal'), s=!tk&&$('#f-to').value==='sail'&&!cur.id;
++  ['#f-s','#f-e'].forEach(q=>{const el=$(q); el.required=!tk; el.closest('label').style.display=tk?'none':''}); $('#f-date').closest('label').querySelector('span').textContent=tk?'기한':'날짜';
++  $('#f-al').closest('.g2').style.display=(s||tk)?'none':''; $('#f-cats').style.display=(s||tk)?'none':''; $('#f-scats').style.display=(s||tk)?'':'none';
++  if(tk){const cats=TCATS, def=cur.kind==='tasks'?'교육운영':'기타'; $('#f-catl').textContent='분류 (SAIL:41 '+(cur.kind==='tasks'?'주요업무':'개인업무')+'와 같음)';
++    $('#f-scats').innerHTML=cats.map(g=>`<label><input type="radio" name="tcat" value="${esc(g)}" ${g===def?'checked':''}><span style="--c:var(--sc${scIdx(g)})">${esc(g)}</span></label>`).join(''); return}
++  $('#f-catl').textContent=s?'구분 (SAIL:41 과 같음 · 여러 개 고를 수 있음)':'분류';
+   if(s){const had=new Set([...document.querySelectorAll('[name=scat]:checked')].map(x=>x.value)); if(!had.size) had.add('기타'); $('#f-scats').innerHTML=scatAll().map((g,i)=>`<label><input type="checkbox" name="scat" value="${esc(g)}" ${had.has(g)?'checked':''}><span style="--c:var(--sc${scIdx(g)})">${esc(g)}</span></label>`).join('')}}
+ $('#f-to').onchange=toSet;
+ const shut=()=>{$('#veil').classList.remove('on');cur=null};
+ $('#f-x').onclick=shut; $('#veil').addEventListener('mousedown',e=>{if(e.target.id==='veil')shut()});
+-$('#dlg').onsubmit=e=>{e.preventDefault(); const s=toM($('#f-s').value), en=toM($('#f-e').value);
++$('#dlg').onsubmit=e=>{e.preventDefault(); if(cur&&!cur.id&&(cur.kind==='tasks'||cur.kind==='personal')) return taskAddFromDlg(cur.kind); const s=toM($('#f-s').value), en=toM($('#f-e').value);
+   if(en<=s) return toast('종료 시각이 시작 시각보다 늦어야 합니다');
+   if(!cur.id){S.ui.to=$('#f-to').value; save(); if($('#f-to').value==='sail') return sailAddFromDlg(s,en)}
+   const o={id:cur.id||uid(),t:$('#f-title').value.trim(),d:$('#f-date').value,s,e:en,c:document.querySelector('[name=cat]:checked').value,memo:$('#f-memo').value.trim(),done:!!cur.done,rp:$('#f-rp').value,al:+$('#f-al').value||0}; if(o.rp){o.dn=cur.dn||{}; o.done=false} else delete o.dn; if(!o.rp) delete o.rp; if(!o.al) delete o.al; else if('Notification' in window&&Notification.permission==='default') try{Notification.requestPermission()}catch(x){}
+@@ -1622,7 +1629,7 @@ function tabGo(tab){if(tab===TAB) VM[tab]=VM[tab]==='cal'?'list':'cal'; TAB=tab;
+ function keysShow(){const K=[['N','새 업무 · 일정'],['Q','빠른 일정 입력 (말하듯 쓰기)'],['T','이번 주로'],['← →','이전 주 · 다음 주'],['1 2 3','Schedule · Attention · Individual Log (한 번 더 누르면 달력 ↔ 목록)'],['4','41망'],['/','내 컴퓨터 파일 찾기'],['Ctrl K','무엇이든 찾기 · 실행'],['Esc','창 닫기'],['?','이 표']];
+   $('#ivb').innerHTML=`<span class="tagp">0mile</span><h2>단축키</h2><dl class="keys">${K.map(([k,d])=>`<dt>${k.split(' ').map(x=>`<kbd>${x}</kbd>`).join(' ')}</dt><dd>${d}</dd>`).join('')}</dl><div class="acts"><span class="sp"></span><button type="button" class="btn pri" id="iv-x">닫기</button></div>`;
+   $('#iv').classList.add('on'); $('#iv-x').onclick=()=>$('#iv').classList.remove('on'); $('#iv-x').focus()}
+-function lkPaint(){$('#p-tabs').innerHTML=`<div class="tabs" role="tablist">${[['schedule','<i>S</i>chedule','일정표'],['tasks','<i>A</i>ttention','주요업무'],['personal','<i>I</i>ndividual <i>L</i>og','개인업무']].map(([k,en,ko])=>`<button role="tab" aria-selected="${k===TAB}" data-tab="${k}" class="${k===TAB?'on':''}" title="${ko} · 한 번 더 누르면 달력 ↔ 목록 · 단축키 ${['schedule','tasks','personal'].indexOf(k)+1}"><b>${en}</b><small>${ko}${k===TAB?`<em>${ic(VM[k]==='cal'?'cal':'menu')}${VM[k]==='cal'?'달력':'목록'}</em>`:''}</small></button>`).join('')}</div>`; $('#lk').innerHTML=`<button class="btn" data-hub="chat" title="41망 (채팅) · 단축키 4">${ic('chat')}41망</button><button class="btn sq kq" data-keys="1" title="단축키 보기 (?)" aria-label="단축키 보기">?</button>`}
++function lkPaint(){addLabel(); $('#p-tabs').innerHTML=`<div class="tabs" role="tablist">${[['schedule','<i>S</i>chedule','일정표'],['tasks','<i>A</i>ttention','주요업무'],['personal','<i>I</i>ndividual <i>L</i>og','개인업무']].map(([k,en,ko])=>`<button role="tab" aria-selected="${k===TAB}" data-tab="${k}" class="${k===TAB?'on':''}" title="${ko} · 한 번 더 누르면 달력 ↔ 목록 · 단축키 ${['schedule','tasks','personal'].indexOf(k)+1}"><b>${en}</b><small>${ko}${k===TAB?`<em>${ic(VM[k]==='cal'?'cal':'menu')}${VM[k]==='cal'?'달력':'목록'}</em>`:''}</small></button>`).join('')}</div>`; $('#lk').innerHTML=`<button class="btn" data-hub="chat" title="41망 (채팅) · 단축키 4">${ic('chat')}41망</button><button class="btn sq kq" data-keys="1" title="단축키 보기 (?)" aria-label="단축키 보기">?</button>`}
+ const hubSkel=()=>HUB.err?`<div class="empty">${ic('link')}<b>${esc(HUB.err)}</b><button class="btn pri" data-a="reload">다시 시도</button></div>`:`<div class="sk" aria-label="불러오는 중">${'<i></i>'.repeat(6)}</div>`;
+ const hubEmpty=(icon,msg,add)=>`<div class="empty">${ic(icon)}<b>${msg}</b>${add?`<button class="btn pri" data-a="add">${ic('plus')}${add}</button>`:''}</div>`;
+ const hubStats=a=>`<div class="stats">${a.map(([n,l,c])=>`<span class="${c||''}"><b>${n}</b>${l}</span>`).join('')}</div>`;
+@@ -1706,6 +1713,11 @@ async function sailAddFromDlg(s,en){const title=$('#f-title').value.trim(); if(!
+   {const cl=myClash(d,s,en); if(cl.length&&!confirm(`같은 시간에 내 일정이 있습니다.\n${cl.join('\n')}\n\n그래도 올릴까요?`)) return}
+   if(btn) btn.disabled=true; try{await hubSave('schedule',item); wk=anchor(new Date(d+'T00:00')); shut(); HUB.sch=null; toast('SAIL:41 일정표에 올렸습니다'); await sailSync(); if(MAINV!=='cal') hubLoad(true)}
+   catch(e){const m=String(e.message||''); toast(hubErr(m)); if(/VIEW_PIN|NO_PIN/.test(m)){shut(); hubOpen('schedule')}} if(btn) btn.disabled=false}
++/* 업무 추가 창(달력 보기)에서 Attention · Individual Log 탭일 때: 기한 · 분류 · 메모로 SAIL:41 주요업무 / 내 개인업무에 저장 */
++async function taskAddFromDlg(kind){const title=$('#f-title').value.trim(); if(!title) return; const due=$('#f-date').value, btn=$('#dlg').querySelector('button.pri'), cat=(document.querySelector('[name=tcat]:checked')||{}).value||'기타';
++  const item={id:uid(),title,status:'예정',category:cat,due:isD(due)?due:'',detail:$('#f-memo').value.trim(),created:ymd(new Date()),files:[]}; if(kind==='tasks') item.owner=(sailMe()||{}).name||'';
++  if(btn) btn.disabled=true; try{await hubSave(kind,item); if(isD(due)) wk=anchor(new Date(due+'T00:00')); shut(); if(kind==='tasks') HUB.tasks=null; else HUB.per=null; toast(kind==='tasks'?'SAIL:41 주요업무에 올렸습니다':'내 개인업무에 저장했습니다'); await sailSync(); if(MAINV!=='cal') hubLoad(true)}
++  catch(e){const m=String(e.message||''); toast(hubErr(m)); if(/VIEW_PIN|NO_PIN|NO_ME|USER_/.test(m)){shut(); hubOpen(kind)}} if(btn) btn.disabled=false}
+ async function hubForm(e){e.preventDefault(); const f=e.target, kind=f.dataset.f, btn=f.querySelector('button.pri');
+   if(kind==='hubpin'){const v=f.vp.value.trim(); if(!v) return; localStorage.setItem('gm0.sail.view',JSON.stringify(v)); if(document.activeElement) document.activeElement.blur(); await hubLoad(true,f.closest('#w-hub')?'chat':HUB.tab); if(!hubPin()) toast('조회 PIN 이 맞지 않습니다'); else sailSync(); return}
+   if(btn) btn.disabled=true; const v=Object.fromEntries([...new FormData(f)].map(([k,x])=>[k,String(x).trim()])), today=ymd(new Date());
+-- 
+2.43.0
+
+
+From eaec95b9c603c833f6f1114a2fb66f7853c86774 Mon Sep 17 00:00:00 2001
+From: kwonyujin119 <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 00:18:21 +0000
+Subject: [PATCH 2/2] =?UTF-8?q?[=EB=B6=88=EC=94=A8][=EB=B6=88=EB=B9=9B]=20?=
+ =?UTF-8?q?=EA=B3=B5=EB=A7=88=EC=9D=BCDB=20=EC=A0=80=EC=9E=A5=20=EC=9C=84?=
+ =?UTF-8?q?=EC=B9=98=20=EB=B0=94=EA=BE=B8=EA=B8=B0:=20=EA=B3=B5=EB=A7=88?=
+ =?UTF-8?q?=EC=9D=BCDB=20=EC=B0=BD=20=E3=80=8C=EC=A0=80=EC=9E=A5=20?=
+ =?UTF-8?q?=EC=9C=84=EC=B9=98=20=EB=B0=94=EA=BE=B8=EA=B8=B0=E3=80=8D=20?=
+ =?UTF-8?q?=E2=86=92=20PC=20=EC=84=9C=EB=B2=84=EA=B0=80=20=EC=83=88=20?=
+ =?UTF-8?q?=ED=8F=B4=EB=8D=94=EB=A1=9C=20=EB=B3=B5=EC=82=AC(=EC=98=9B=20?=
+ =?UTF-8?q?=ED=8F=B4=EB=8D=94=20=EC=9C=A0=EC=A7=80)=20=ED=9B=84=20?=
+ =?UTF-8?q?=EB=8B=A4=EC=8B=9C=20=EC=BC=AC.=20=EC=84=9C=EB=B2=84=20?=
+ =?UTF-8?q?=EC=BC=9C=EC=A7=84=20PC=20=EC=97=90=EC=84=9C=EB=A7=8C(=EA=B3=B5?=
+ =?UTF-8?q?=EA=B0=9C=20=EC=A3=BC=EC=86=8C=20=EA=B1=B0=EC=A0=88).=20?=
+ =?UTF-8?q?=EC=84=9C=EB=B2=84=201.8,=20README?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01M9CWCxE2cDVrqPpLefUcKM
+---
+ index.html          | 10 ++++++++-
+ server/README.md    |  6 ++++++
+ server/gm_server.py | 50 ++++++++++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 64 insertions(+), 2 deletions(-)
+
+diff --git a/index.html b/index.html
+index 31599fe..deec443 100644
+--- a/index.html
++++ b/index.html
+@@ -1024,7 +1024,7 @@ const RENDER={
+     b.innerHTML=`<dl class="kv"><dt>PC 서버</dt><dd>${GM.ok?`<b style="color:#0F9D6B">정상 작동 중</b>${GM.st&&GM.st.version?' · 버전 '+esc(GM.st.version):''} · ${/^http:\/\/localhost/.test(GM.url)?'이 PC':'공개 주소로 연결'}`:`<b style="color:var(--rd)">찾지 못함</b> · PC 와 서버가 켜져 있어야 합니다`+(GM.diag?(GM.diag.pub?`<div class="note" style="margin-top:8px;font-size:15px;line-height:1.65">서버가 올려 둔 주소는 있습니다${GM.diag.pub.ts?` (${ago(GM.diag.pub.ts*1000)} 갱신)`:''}. 그런데 이 기기에서 그 주소로 가는 길이 막혀 있거나, 그 뒤에 PC 가 꺼졌습니다.<br>① 아래 단추로 주소를 직접 열어 보세요. 「공마일 서버 …」 글이 보이면 길은 열려 있는 것이고, 차단 안내나 빈 화면이면 이 기기의 망(회사 망 등)이 막은 것입니다.<br>② 폰(LTE)의 0mile 에서는 연결되는지 비교해 보세요.<br><a class="btn sm" style="margin-top:8px;text-decoration:none" href="${esc(GM.diag.pub.u)}" target="_blank" rel="noopener">서버 주소 직접 열어 보기</a></div>`:`<div class="note" style="margin-top:8px;font-size:15px">서버가 올려 둔 주소를 읽지 못했습니다. PC 서버에 GitHub 토큰이 없거나 이 기기의 인터넷이 막혀 있습니다.</div>`):'')}</dd>
+       <dt>접속코드</dt><dd>${!GM.ok?'-':GM.auth?'확인됨':'<b style="color:#B26B00">넣어야 합니다</b>'}</dd>
+       ${GM.ok?`<dt>밖에서 접속</dt><dd>${pb.public==null?'확인하려면 서버 1.3 이 필요합니다 (10분 안에 자동으로 바뀝니다)':pb.public?`<b style="color:#0F9D6B">켜짐</b>${pb.token?' · 폰과 탭이 주소를 자동으로 찾습니다':' · GitHub 토큰이 없어 폰과 탭에는 주소를 직접 넣어야 합니다'}`:`<b style="color:#B26B00">꺼짐</b> · ${esc(pb.tunnel||'')}`}</dd>`:''}
+-      ${GM.ok&&GM.auth?`<dt>저장 폴더</dt><dd>${esc(st.db_dir||'-')}${st.bytes!=null?` · ${st.items||0}개 · ${mb(st.bytes||0)}`:''}</dd>
++      ${GM.ok&&GM.auth?`<dt>저장 폴더</dt><dd>${esc(st.db_dir||'-')}${st.bytes!=null?` · ${st.items||0}개 · ${mb(st.bytes||0)}`:''} <button class="btn sm" data-a="gdir" title="PC 의 다른 폴더로 옮깁니다 (서버가 켜진 PC 에서만)">저장 위치 바꾸기</button></dd>
+       <dt>맞춘 상태</dt><dd>${syncLine()}</dd>`:''}</dl>
+     ${GM.ok&&pb.public===false&&/cloudflared/.test(pb.tunnel||'')?`<div class="syn">폰에서 접속할 주소를 만드는 프로그램(cloudflared)이 없습니다. 회사 망에서는 서버가 직접 받지 못합니다. 아래 단추로 받아 「다운로드」 폴더에 그대로 두면 30초 안에 서버가 찾아 씁니다.<a class="btn sm" style="margin-left:auto;text-decoration:none" href="https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe" target="_blank" rel="noopener">cloudflared 받기</a></div>`:''}
+     ${GM.ok&&!GM.auth?`<form class="sform" data-f="code" style="grid-template-columns:1fr auto"><label class="fld" style="margin:0"><span>접속코드 (서버 폴더의 data\\접속코드.txt 에 있습니다)</span><input name="code" type="password" inputmode="numeric" autocomplete="off" maxlength="40" required></label><button class="btn pri">확인</button></form>`:''}
+@@ -1301,6 +1301,7 @@ function galleryCtx(e){const pic=e.target.closest('[data-pic]'), alb=e.target.cl
+ function dropFile(o){fDel(o.id).catch(()=>{}); FILES=FILES.filter(x=>x!==o); if(URLS[o.id]){URL.revokeObjectURL(URLS[o.id]);delete URLS[o.id]}}
+ const ACT={
+   pcdb:e=>{const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
++    if(a==='gdir') return gmDbDir();
+     if(a==='gsync') return sync(true); if(a==='gfind'){GM.ok=false; toast('PC 서버를 찾는 중…'); return gmFind().then(ok=>{toast(ok?'PC 서버를 찾았습니다':'PC 서버를 찾지 못했습니다'); gmPaint(); if(ok) sync()})}
+     if(a==='gtoggle'){S.ui.sync=S.ui.sync===false; save(); gmPaint(); if(S.ui.sync!==false) sync(true); return}
+     if(a==='gout'){gmJson('/api/gm/logout',{method:'POST'}).catch(()=>{}); GM.tok=''; GM.auth=false; localStorage.removeItem('gm0.srv.tok'); gmPaint()}},
+@@ -1809,6 +1810,13 @@ SAIL.me=sailMe(); sailSync(); setInterval(()=>{if(!document.hidden) sailSync()},
+    서버 찾기: 같은 PC(http://localhost:4849) → 저장소의 server-url.json(서버가 적어 둔 공개 주소) → 전에 쓰던 주소.
+    맞추기: 항목마다 「마지막으로 맞춘 내용의 지문」을 기억해 두고, 지금 내용과 다르면 올리고, 서버 것이 바뀌었으면 받는다. 둘 다 바뀌었으면 이 기기 것을 남긴다. */
+ const GM={url:'',tok:lsj('gm0.srv.tok')||'',ok:false,auth:false,sid:'',st:null};
++/* 저장 위치(공마일DB 폴더) 바꾸기: 서버가 켜진 PC 에서 연 화면만. 서버가 지금 폴더 내용을 새 폴더로 복사하고(옛 폴더는 남김) 스스로 다시 켠다 */
++async function gmDbDir(){if(!/^http:\/\/(localhost|127\.0\.0\.1)/.test(GM.url)) return toast('저장 위치는 서버가 켜진 PC 의 공마일 화면에서만 바꿀 수 있습니다');
++  const cur=(GM.st||{}).db_dir||'D:\\1. 공마일DB'; const d=(prompt('새 저장 폴더 경로를 적어 주세요 (없으면 새로 만듭니다)\n예: D:\\1. 공마일DB  ·  E:\\공마일DB\n\n지금: '+cur, cur)||'').trim(); if(!d||d===cur) return;
++  if(!confirm(`저장 위치를 바꿀까요?\n\n지금: ${cur}\n새 곳: ${d}\n\n지금 폴더의 메모 · 파일 · 사진을 새 폴더로 복사합니다(옛 폴더는 지우지 않음). 파일이 많으면 몇 분 걸리고, 끝나면 서버가 다시 켜집니다.`)) return;
++  toast('복사하는 중입니다. 창을 닫지 마세요…'); try{const j=await gmJson('/api/gm/dbdir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dir:d})});
++    if(j&&j.same) return toast('이미 그 폴더입니다'); toast('옮겼습니다. 서버를 다시 켜는 중…'); setTimeout(()=>{gmFind().then(()=>{gmJson('/api/gm/status').then(x=>{GM.st=x; gmPaint(); toast('저장 위치: '+(x.db_dir||d))}).catch(()=>gmPaint())})},6000)}
++  catch(e){toast(String(e.message||'')==='OFFLINE'?'PC 서버에 닿지 않습니다':String(e.message||'바꾸지 못했습니다'))}}
+ async function gmFetch(path,opt){opt=opt||{}; const c=new AbortController(), t=setTimeout(()=>c.abort(),opt.ms||10000);
+   try{return await fetch(GM.url+path,Object.assign({cache:'no-store',signal:c.signal},opt,{headers:Object.assign({'X-GM':'1'},GM.tok?{Authorization:'Bearer '+GM.tok}:{},opt.headers||{})}))}finally{clearTimeout(t)}}
+ async function gmJson(path,opt){let r; try{r=await gmFetch(path,opt)}catch(e){setTimeout(gmCheck,1500); throw new Error('OFFLINE')} let j=null; try{j=await r.json()}catch(e){}
+diff --git a/server/README.md b/server/README.md
+index 06bfd15..733761d 100644
+--- a/server/README.md
++++ b/server/README.md
+@@ -13,6 +13,12 @@
+ - 10분마다 확인해서 응답이 없으면 다시 켭니다(예약 작업 `0mile server watch`). 잘 돌고 있으면 건드리지 않습니다.
+ - 기록: `data\server.log` / 끄기: `stop.bat` (자동으로 다시 켜지는 것까지 끄려면 물음에 Y)
+ 
++## 저장 위치 바꾸기 (1.8)
++기본 저장 폴더는 `D:\\1. 공마일DB`(D드라이브가 없으면 `server\\공마일DB`)입니다.
++바꾸려면 **서버가 켜진 PC** 에서 공마일 화면 → 왼쪽 메뉴 「공마일DB」 → 저장 폴더 옆 **「저장 위치 바꾸기」** 를 누르고 새 경로(예: `E:\\공마일DB`)를 넣습니다.
++서버가 지금 폴더의 메모 · 파일 · 사진을 새 폴더로 **복사**하고(옛 폴더는 지우지 않음) 스스로 다시 켭니다. 폰이나 공개 주소로 연 화면에서는 바꿀 수 없습니다.
++명령으로 바꿀 때: `py -3 gm_server.py --set-db-dir "E:\\공마일DB"` (이때는 파일을 옮기지 않으니 직접 복사)
++
+ ## 접속코드
+ 처음 켤 때 8자리 코드가 서버 창과 `data\\접속코드.txt` 에 나옵니다. 폰과 PC 의 공마일 화면에 한 번씩 넣습니다.
+ 바꾸기: `set-code.bat`
+diff --git a/server/gm_server.py b/server/gm_server.py
+index bf83e07..dd14254 100644
+--- a/server/gm_server.py
++++ b/server/gm_server.py
+@@ -16,7 +16,7 @@ r"""
+ import datetime, hashlib, json, os, re, secrets, shutil, sqlite3, sys, threading, time, urllib.parse
+ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+ 
+-VERSION = '1.7'
++VERSION = '1.8'
+ BASE = os.path.dirname(os.path.abspath(__file__))
+ DATA = os.path.join(BASE, 'data')
+ CONF_PATH = os.path.join(DATA, 'config.json')
+@@ -573,6 +573,11 @@ class H(BaseHTTPRequestHandler):
+                 if TUNNEL_URL[0]:
+                     publish_url(TUNNEL_URL[0])
+                 return self.send(200, {'ok': True, 'registered': PUBLISH_STATE.get('url') == TUNNEL_URL[0] and bool(TUNNEL_URL[0]), 'msg': PUBLISH_STATE['msg']})
++            if path == '/api/gm/dbdir':
++                # 1.8: 저장 폴더(공마일DB) 바꾸기. 서버가 켜진 PC에서 연 화면만. 지금 폴더의 내용을 새 폴더로 복사한 뒤(옛 폴더는 그대로 남김) 서버를 다시 켠다
++                if not self.local_only():
++                    return self.err(403, '저장 폴더는 서버가 켜진 PC 에서만 바꿀 수 있습니다')
++                return self.set_db_dir(str(self.body_json().get('dir') or ''))
+             if path == '/api/gm/push':
+                 b = self.body_json(limit=8 * 1024 * 1024)
+                 items = b.get('items')
+@@ -597,6 +602,49 @@ class H(BaseHTTPRequestHandler):
+             except Exception:
+                 self.close_connection = True
+ 
++    def local_only(self):
++        host = (self.headers.get('Host') or '').split(':')[0].lower()
++        return self.client_address[0] in ('127.0.0.1', '::1') and host in ('localhost', '127.0.0.1') and not (self.headers.get('CF-Connecting-IP') or self.headers.get('CF-Ray') or self.headers.get('X-Forwarded-For'))
++
++    def set_db_dir(self, d):
++        d = d.strip().strip('"').strip()
++        if os.name == 'nt':
++            if not re.fullmatch(r'[A-Za-z]:\\[^<>:"|?*\x00-\x1f]*', d):
++                return self.err(400, '드라이브부터 적어 주세요. 예: D:\\1. 공마일DB')
++        elif not os.path.isabs(d):
++            return self.err(400, '전체 경로를 적어 주세요')
++        new = os.path.abspath(d)
++        if os.path.normcase(new) == os.path.normcase(DBDIR):
++            return self.send(200, {'ok': True, 'db_dir': DBDIR, 'same': True})
++        if os.path.normcase(new).startswith(os.path.normcase(DBDIR) + os.sep) or os.path.normcase(DBDIR).startswith(os.path.normcase(new) + os.sep):
++            return self.err(400, '지금 폴더의 안쪽이나 바깥쪽 폴더는 고를 수 없습니다. 다른 폴더를 고르세요')
++        drive = os.path.splitdrive(new)[0]
++        if drive and not os.path.isdir(drive + os.sep):
++            return self.err(400, drive + ' 드라이브가 이 PC 에 없습니다')
++        try:
++            os.makedirs(new, exist_ok=True)
++            t = os.path.join(new, '.gm_write_test')
++            with open(t, 'w') as f:
++                f.write('ok')
++            os.remove(t)
++        except OSError as e:
++            return self.err(400, '그 폴더에 쓸 수 없습니다 (' + str(e)[:80] + ')')
++        try:
++            with FILE_LOCK:   # 파일 경로는 저장 폴더 기준 상대 경로라, 내용을 통째로 복사하면 그대로 이어진다
++                for name in os.listdir(DBDIR):
++                    src = os.path.join(DBDIR, name)
++                    if os.path.isdir(src):
++                        shutil.copytree(src, os.path.join(new, name), dirs_exist_ok=True)
++                    else:
++                        shutil.copy2(src, os.path.join(new, name))
++        except Exception as e:
++            return self.err(500, '복사하다 멈췄습니다. 저장 폴더는 바꾸지 않았습니다 (' + str(e)[:80] + ')')
++        CONF['db_dir'] = new
++        write_conf(CONF)
++        print('[공마일] 저장 폴더를 바꿨습니다:', DBDIR, '→', new, '(옛 폴더는 그대로 둠)', flush=True)
++        threading.Thread(target=restart_self, daemon=True).start()
++        return self.send(200, {'ok': True, 'db_dir': new, 'old': DBDIR, 'restart': True})
++
+     def login(self):
+         ip = self.ip()
+         now = time.time()
+-- 
+2.43.0
+
